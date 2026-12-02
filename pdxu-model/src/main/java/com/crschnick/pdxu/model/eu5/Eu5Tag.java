@@ -9,6 +9,7 @@ import lombok.extern.jackson.Jacksonized;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Value
 @Builder
@@ -55,7 +56,7 @@ public class Eu5Tag {
         return new Eu5Tag(Long.parseLong(key), flagTag, nameTag, color);
     }
 
-    public static Eu5Tag getTag(List<Eu5Tag> tags, long id) {
-        return tags.stream().filter(t -> t.id == id).findFirst().orElse(null);
+    public static Optional<Eu5Tag> getTag(List<Eu5Tag> tags, long id) {
+        return tags.stream().filter(t -> t.id == id).findFirst();
     }
 }

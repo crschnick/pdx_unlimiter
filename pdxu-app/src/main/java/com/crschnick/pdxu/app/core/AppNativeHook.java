@@ -10,7 +10,7 @@ import lombok.Getter;
 public class AppNativeHook {
 
     @Getter
-    private static final boolean enabled = AppProperties.get().isNativeHookEnabled()
+    private static volatile boolean enabled = AppProperties.get().isNativeHookEnabled()
             && AppPrefs.get().enableKeyboardShortcuts().getValue()
             && OsType.ofLocal() != OsType.MACOS;
 
@@ -20,6 +20,8 @@ public class AppNativeHook {
                 GlobalScreen.registerNativeHook();
             }
         } catch (Throwable ex) {
+            // GlobalScreen is unusable after a failed class initialization
+            enabled = false;
             ErrorEventFactory.fromThrowable("""
                     Unable to register native hook.
                     This might be a permissions issue with your system.

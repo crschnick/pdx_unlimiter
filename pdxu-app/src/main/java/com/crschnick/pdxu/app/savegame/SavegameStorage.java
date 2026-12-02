@@ -720,21 +720,24 @@ public abstract class SavegameStorage<T, I extends SavegameInfo<T>> {
             return;
         }
 
-        if (!e.getInfo().getData().isBinary()) {
+        var binary = e.getInfo().getData().isBinary();
+        if (!binary && !e.getInfo().getData().isIronman()) {
             return;
         }
 
         try {
-            var bytes = RakalyHelper.toMeltedPlaintext(getSavegameFile(e));
+            var bytes = binary
+                    ? RakalyHelper.toMeltedPlaintext(getSavegameFile(e))
+                    : Files.readAllBytes(getSavegameFile(e));
             var struc = type.determineStructure(bytes);
             var succ = struc.parse(bytes).orThrow();
-            var checksum = checksum(bytes);
-            var c = succ.content;
+            var c = type.disableIronman(succ.content);
             type.generateNewCampaignIdHeuristic(c);
             var targetCollection = type.getCampaignIdHeuristic(c);
-            var info = infoFactory.apply(succ.content, false);
+            var info = infoFactory.apply(c, false);
             var name = getSavegameCampaign(e).getName() + " (" + AppI18n.get("melted") + ")";
-            addEntryToCollection(targetCollection, file -> struc.write(file, c), checksum, info, null, name);
+            // Checksum is computed from the written file, as it differs from the source content
+            addEntryToCollection(targetCollection, file -> struc.write(file, c), null, info, null, name);
             saveData();
         } catch (Throwable ex) {
             ErrorEventFactory.fromThrowable(ex).handle();
@@ -895,6 +898,9 @@ public abstract class SavegameStorage<T, I extends SavegameInfo<T>> {
             FileUtils.forceMkdir(entryPath.toFile());
             var file = entryPath.resolve(getSaveFileName());
             writer.accept(file);
+            if (checksum == null) {
+                checksum = checksum(Files.readAllBytes(file));
+            }
             JacksonMapper.getDefault()
                     .writeValue(entryPath.resolve(getInfoFileName()).toFile(), info);
 

@@ -97,7 +97,11 @@ public class Hoi4SavegameData extends SavegameData<Hoi4Tag> {
                     .orElse(null);
         }
         date = GameDateType.HOI4.fromString(content.get().getNodeForKey("date").getString());
-        ironman = content.get().hasKey("ironman");
+        ironman = content.get()
+                .getNodeForKeysIfExistent("gameplaysettings", "ironman")
+                .filter(Node::isValue)
+                .map(n -> n.getString().equals("1"))
+                .orElseGet(() -> content.get().hasKey("ironman"));
         mods = content.get().getNodeForKeyIfExistent("mods").map(Node::getNodeArray).orElse(List.of()).stream()
                 .map(Node::getString)
                 .collect(Collectors.toCollection(LinkedHashSet::new));

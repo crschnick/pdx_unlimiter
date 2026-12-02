@@ -260,19 +260,20 @@ public abstract class AppSystemInfo {
 
         @Override
         public String getUser() {
+            // USER is not reliable as su to root keeps the USER of the caller
+            // user.name can however fail and return ?
+            // See https://stackoverflow.com/questions/70010648/system-getpropertyuser-name-returns
+            var username = System.getProperty("user.name");
+            if (username != null && !username.equals("?")) {
+                return username;
+            }
+
             var env = System.getenv("USER");
             if (env != null) {
                 return env;
             }
 
-            // This can actually fail and return ?
-            // See https://stackoverflow.com/questions/70010648/system-getpropertyuser-name-returns
-            // The env variable is actually better
-            var username = System.getProperty("user.name");
-            if (username == null || username.equals("?")) {
-                username = "user";
-            }
-            return username;
+            return "user";
         }
 
         @Override

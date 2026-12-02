@@ -63,11 +63,9 @@ public class Eu5VassalMultiComp extends Eu5DiplomacyRowComp {
             }
 
             if (node.getNodeForKey("first").getLong() == data.eu5().getTag().getId()) {
-                var tag = Eu5Tag.getTag(
-                        data.eu5().getAllTags(), node.getNodeForKey("second").getLong());
-                if (!list.contains(tag)) {
-                    list.add(tag);
-                }
+                Eu5Tag.getTag(data.eu5().getAllTags(), node.getNodeForKey("second").getLong())
+                        .filter(t -> !list.contains(t))
+                        .ifPresent(list::add);
             }
         });
         return list;

@@ -100,7 +100,7 @@ public class AppModifiedStage extends Stage {
                         seamlessFrame = false;
                     } else {
                         // This is not available on Windows 10
-                        seamlessFrame = ctrl.setWindowBackdrop(NativeWinWindowControl.DwmSystemBackDropType.MICA_ALT)
+                        seamlessFrame = ctrl.setWindowBackdrop(NativeWinWindowControl.DwmSystemBackDropType.MICA)
                                 || SystemUtils.IS_OS_WINDOWS_10;
                     }
                     stage.getScene()

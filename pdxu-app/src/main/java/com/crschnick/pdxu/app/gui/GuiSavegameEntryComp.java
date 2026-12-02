@@ -231,7 +231,9 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
             melt.setAccessibleText("Melt");
             GuiTooltips.install(melt, AppI18n.get("meltSavegame"));
             infoActions.add(ctx -> {
-                if (ctx.getInfo().getData().isBinary() && RakalyHelper.shouldShowButton(ctx)) {
+                if ((ctx.getInfo().getData().isBinary()
+                                || ctx.getInfo().getData().isIronman())
+                        && RakalyHelper.shouldShowButton(ctx)) {
                     Platform.runLater(() -> {
                         dynamicButtons.getChildren().add(melt);
                     });

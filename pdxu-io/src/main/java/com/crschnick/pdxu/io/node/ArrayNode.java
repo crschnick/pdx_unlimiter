@@ -40,6 +40,16 @@ public abstract class ArrayNode extends Node {
         throw new IllegalArgumentException("Invalid key " + key);
     }
 
+    public final ArrayNode removeKey(String key) {
+        for (int i = 0; i < size(); i++) {
+            if (isKeyAt(key, i)) {
+                return replacePart(ArrayNode.array(List.of()), i, 1);
+            }
+        }
+
+        return this;
+    }
+
     public final ArrayNode replacePart(ArrayNode toInsert, int beginIndex, int length) {
         if (beginIndex == 0 && length == size()) {
             return toInsert;

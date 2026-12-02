@@ -101,10 +101,14 @@ public class Eu5WarMultiComp extends SavegameInfoMultiComp {
                 }
 
                 var tag = Eu5Tag.getTag(data.eu5().getAllTags(), entry.getNodeForKey("country").getLong());
+                if (tag.isEmpty()) {
+                    continue;
+                }
+
                 if (side.get().equals("Defender")) {
-                    defenders.add(tag);
+                    defenders.add(tag.get());
                 } else {
-                    attackers.add(tag);
+                    attackers.add(tag.get());
                 }
             }
 

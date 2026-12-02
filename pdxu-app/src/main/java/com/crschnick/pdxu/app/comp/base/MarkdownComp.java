@@ -192,7 +192,12 @@ public class MarkdownComp extends Comp<CompStructure<StackPane>> {
                 WEB_VIEW_SUPPORTED = true;
                 sp.getChildren().addAll(wv);
             } catch (Throwable t) {
-                ErrorEventFactory.fromThrowable(t).handle();
+                // The webkit library can be missing or blocked, e.g. by Windows application control
+                var event = ErrorEventFactory.fromThrowable(t);
+                if (t instanceof UnsatisfiedLinkError) {
+                    event.discard();
+                }
+                event.handle();
                 WEB_VIEW_SUPPORTED = false;
             }
         }

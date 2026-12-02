@@ -62,7 +62,7 @@ public class Eu5SavegameData extends SavegameData<Eu5Tag> {
     protected void init(SavegameContent content) {
         var allTags = Eu5Tag.allFromNode(content.get());
         var tagId = getPlayerId(content);
-        init(content, tagId != null ? Eu5Tag.getTag(allTags, tagId) : null, allTags);
+        init(content, tagId != null ? Eu5Tag.getTag(allTags, tagId).orElse(null) : null, allTags);
     }
 
     private static Long getPlayerId(SavegameContent content) {

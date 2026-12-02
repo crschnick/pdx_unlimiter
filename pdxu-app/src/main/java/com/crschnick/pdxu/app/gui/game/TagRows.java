@@ -20,11 +20,11 @@ public class TagRows {
     private static final int MAX_DISPLAY_COUNT = 14;
 
     public static <T> Region createTagRow(
-            Region img, String tooltip, List<T> tags, Function<T, String> tooltipGen, Function<T, Region> gen) {
+            Region img, String tooltip, List<T> allTags, Function<T, String> tooltipGen, Function<T, Region> gen) {
         GuiTooltips.install(img, tooltip);
 
+        var tags = allTags.stream().filter(Objects::nonNull).toList();
         var list = tags.subList(0, Math.min(tags.size(), MAX_DISPLAY_COUNT)).stream()
-                .filter(Objects::nonNull)
                 .map(t -> {
                     var node = gen.apply(t);
                     GuiTooltips.install(node, tooltipGen.apply(t));

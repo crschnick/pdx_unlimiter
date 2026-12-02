@@ -48,10 +48,9 @@ public class Eu5AlliesMultiComp extends Eu5DiplomacyRowComp {
             var second = node.getNodeForKey("second").getLong();
             var ally = first == player ? second : second == player ? first : -1;
             if (ally != -1) {
-                var tag = Eu5Tag.getTag(data.eu5().getAllTags(), ally);
-                if (!list.contains(tag)) {
-                    list.add(tag);
-                }
+                Eu5Tag.getTag(data.eu5().getAllTags(), ally)
+                        .filter(t -> !list.contains(t))
+                        .ifPresent(list::add);
             }
         });
         return list;

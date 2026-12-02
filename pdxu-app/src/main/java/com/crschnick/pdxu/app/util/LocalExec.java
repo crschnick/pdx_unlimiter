@@ -2,6 +2,7 @@ package com.crschnick.pdxu.app.util;
 
 import com.crschnick.pdxu.app.issue.TrackEvent;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
@@ -44,13 +45,19 @@ public class LocalExec {
         }
     }
 
+    private static File getNullFile() {
+        return new File(OsType.ofLocal() == OsType.WINDOWS ? "NUL" : "/dev/null");
+    }
+
     public static Optional<String> readStdoutIfPossible(String... command) {
         try {
             TrackEvent.withTrace("Running local command")
                     .tag("command", String.join(" ", command))
                     .handle();
 
-            var pb = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD);
+            var pb = new ProcessBuilder(command)
+                    .redirectInput(ProcessBuilder.Redirect.from(getNullFile()))
+                    .redirectError(ProcessBuilder.Redirect.DISCARD);
             var env = pb.environment();
             prepareLocalProcessEnvironment(env);
 

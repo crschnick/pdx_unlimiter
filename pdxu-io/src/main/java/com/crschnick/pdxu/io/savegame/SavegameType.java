@@ -1,5 +1,7 @@
 package com.crschnick.pdxu.io.savegame;
 
+import com.crschnick.pdxu.io.node.ArrayNode;
+import com.crschnick.pdxu.io.node.Node;
 import com.crschnick.pdxu.io.node.ValueNode;
 import com.crschnick.pdxu.io.parser.TextFormatParser;
 
@@ -9,7 +11,10 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.zip.ZipInputStream;
@@ -83,6 +88,12 @@ public interface SavegameType {
                     .getValueNode()
                     .set(new ValueNode(String.valueOf(rand), false));
         }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "is_ironman");
+            return c;
+        }
     };
 
     SavegameType HOI4 = new SavegameType() {
@@ -123,6 +134,15 @@ public interface SavegameType {
                     .getNodeForKey("game_unique_id")
                     .getValueNode()
                     .set(new ValueNode(UUID.randomUUID().toString(), false));
+        }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            var r = removeTopLevelKey(c, "ironman");
+            r.get().getNodeForKeysIfExistent("gameplaysettings", "ironman")
+                    .filter(Node::isValue)
+                    .ifPresent(n -> n.getValueNode().set(new ValueNode("0", false)));
+            return r;
         }
     };
 
@@ -198,6 +218,13 @@ public interface SavegameType {
                     .getValueNode()
                     .set(new ValueNode(UUID.randomUUID().toString(), true));
         }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "meta_data", "ironman");
+            resetIronmanBlock(c.get(), "ironman");
+            return c;
+        }
     };
 
     SavegameType CK3 = new SavegameType() {
@@ -253,6 +280,13 @@ public interface SavegameType {
             int rand = new Random().nextInt(Integer.MAX_VALUE);
             c.get().getNodeForKey("random_seed").getValueNode().set(new ValueNode(String.valueOf(rand), false));
         }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "meta_data", "ironman");
+            resetIronmanBlock(c.get(), "ironman_manager");
+            return c;
+        }
     };
 
     SavegameType STELLARIS = new SavegameType() {
@@ -296,6 +330,13 @@ public interface SavegameType {
                     .getNodeForKey("random_seed")
                     .getValueNode()
                     .set(new ValueNode(String.valueOf(rand), false));
+        }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "galaxy", "ironman");
+            disableIronmanFlag(c.get(), "ironman");
+            return c;
         }
     };
 
@@ -344,6 +385,11 @@ public interface SavegameType {
                     .getNodeForKey("playthrough_id")
                     .getValueNode()
                     .set(new ValueNode(String.valueOf(new Random().nextInt(Integer.MAX_VALUE)), false));
+        }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            return removeTopLevelKey(c, "ironman");
         }
     };
 
@@ -436,6 +482,12 @@ public interface SavegameType {
                     .getValueNode()
                     .set(new ValueNode(UUID.randomUUID().toString(), true));
         }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "metadata", "ironman");
+            return c;
+        }
     };
 
     static SavegameType getTypeForFile(Path path) {
@@ -472,4 +524,50 @@ public interface SavegameType {
     UUID getCampaignIdHeuristic(SavegameContent c);
 
     void generateNewCampaignIdHeuristic(SavegameContent c);
+
+    default SavegameContent disableIronman(SavegameContent c) {
+        return c;
+    }
+
+    private static void disableIronmanFlag(Node root, String... keys) {
+        List<Node> current = List.of(root);
+        for (String key : keys) {
+            var next = new ArrayList<Node>();
+            for (Node n : current) {
+                if (n.isArray()) {
+                    next.addAll(n.getNodesForKey(key));
+                }
+            }
+            current = next;
+        }
+
+        for (Node n : current) {
+            if (n instanceof ValueNode v && v.getBoolean()) {
+                v.set(new ValueNode("no", false));
+            }
+        }
+    }
+
+    private static void resetIronmanBlock(Node root, String blockKey) {
+        disableIronmanFlag(root, blockKey, "ironman");
+        for (Node block : root.getNodesForKey(blockKey)) {
+            if (!block.isArray()) {
+                continue;
+            }
+
+            for (Node saveGame : block.getNodesForKey("save_game")) {
+                if (saveGame instanceof ValueNode v) {
+                    v.set(new ValueNode("", true));
+                }
+            }
+        }
+    }
+
+    private static SavegameContent removeTopLevelKey(SavegameContent content, String key) {
+        var map = new LinkedHashMap<String, ArrayNode>();
+        for (var e : content.entrySet()) {
+            map.put(e.getKey(), e.getValue().removeKey(key));
+        }
+        return new SavegameContent(map);
+    }
 }
