@@ -286,9 +286,12 @@ subprojects { subproject ->
     subproject.ext.replaceVariablesInFile = { f, Map<String, String> replacements ->
         def source = subproject.file(f)
         def replaced = source.text.replace(replacements)
-        def build = subproject.layout.buildDirectory.dir(UUID.randomUUID().toString()).get().asFile
-        build.mkdirs()
-        def temp = new File(build, source.getName())
+        // This is called at configuration time, so the file must not be placed in the build directory.
+        // Otherwise, a clean task in the same invocation would delete it before it is used.
+        // The content hash keeps the location stable across builds
+        def dir = new File(rootProject.rootDir, ".gradle/replaced/${subproject.name}/${replaced.sha256().substring(0, 16)}")
+        dir.mkdirs()
+        def temp = new File(dir, source.getName())
         temp.text = replaced
         return temp
     }
