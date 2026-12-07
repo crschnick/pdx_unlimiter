@@ -11,7 +11,6 @@ import com.crschnick.pdxu.app.platform.MarkdownHelper;
 import com.crschnick.pdxu.app.platform.PlatformThread;
 import com.crschnick.pdxu.app.prefs.AppPrefs;
 import com.crschnick.pdxu.app.util.Hyperlinks;
-import com.crschnick.pdxu.app.util.OsType;
 import com.crschnick.pdxu.app.util.ThreadHelper;
 
 import javafx.application.Platform;
@@ -181,10 +180,6 @@ public class MarkdownComp extends Comp<CompStructure<StackPane>> {
     @Override
     public CompStructure<StackPane> createBase() {
         var sp = new StackPane();
-
-        if (OsType.ofLocal() == OsType.WINDOWS && AppProperties.get().getArch().equals("arm64")) {
-            WEB_VIEW_SUPPORTED = false;
-        }
 
         if (WEB_VIEW_SUPPORTED == null || WEB_VIEW_SUPPORTED) {
             try {

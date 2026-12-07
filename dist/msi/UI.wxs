@@ -1,6 +1,6 @@
 ﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
   xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-	<?foreach WIXUIARCH in X64;A64 ?>
+	<?foreach WIXUIARCH in X64 ?>
 	<Fragment>
 		<WixVariable Id="WixUIBannerBmp" Value="$(var.ProjectDir)\banner.bmp" />
 		<WixVariable Id="WixUIDialogBmp" Value="$(var.ProjectDir)\background.bmp" />

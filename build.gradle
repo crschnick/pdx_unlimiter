@@ -75,13 +75,6 @@ def getJvmArgs() {
             "-Djdk.virtualThreadScheduler.parallelism=8"
     ]
 
-    // Virtual threads cause crashes on Windows ARM with Liberica
-    if (os.isWindows() && arch == "arm64") {
-        jvmRunArgs += [
-                "-D" + toPropertyName("useVirtualThreads") + "=false"
-        ]
-    }
-
     // Disable JDK24+ warnings
     jvmRunArgs += [
             "--enable-native-access=com.sun.jna",
