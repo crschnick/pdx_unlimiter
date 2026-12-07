@@ -97,6 +97,13 @@ public class ZipSavegameStructure implements SavegameStructure {
                         .findAny();
             }
 
+            // A new zip file has no existing entry to take the name of the wildcard part from
+            var wildcard = parts.stream().filter(p -> p.fileName().equals("*")).findAny();
+            if (wildcardPart.isEmpty() && wildcard.isPresent()) {
+                wildcardPart = Optional.of(new SavegamePart(
+                        out.getFileName().toString(), wildcard.get().identifier()));
+            }
+
             for (var e : content.entrySet()) {
                 var usedPart = parts.stream()
                         .filter(part -> part.fileName().equals(e.getKey()))

@@ -131,7 +131,11 @@ public class AppMainWindowContentComp extends SimpleComp {
 
             overlay.addListener((ListChangeListener<? super ModalOverlay>) c -> {
                 if (c.next() && c.wasAdded() && c.getAddedSubList().stream().anyMatch(o -> o != null)) {
-                    AppMainWindow.get().focus(false);
+                    // The window might already be reset during shutdown
+                    var mainWindow = AppMainWindow.get();
+                    if (mainWindow != null) {
+                        mainWindow.focus(false);
+                    }
 
                     // Close blocking modal windows
                     var childWindows = Window.getWindows().stream()

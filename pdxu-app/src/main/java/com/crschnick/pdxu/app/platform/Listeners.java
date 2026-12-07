@@ -257,6 +257,9 @@ public class Listeners {
         node.sceneProperty().subscribe(scene -> {
             if (scene != null && !attached[0]) {
                 attached[0] = true;
+                // Add the listener before reading the value.
+                // Otherwise, a change made by another thread in between would be lost
+                value.addListener(listener);
                 var current = value.getValue();
                 var previousScene = lastScene.get() != null ? lastScene.get().get() : null;
                 // The value applied before the first attach was not tied to any scene
@@ -267,7 +270,6 @@ public class Listeners {
                 if (sceneChanged || !Objects.equals(current, lastValue.get())) {
                     recordingConsumer.accept(current);
                 }
-                value.addListener(listener);
             } else if (scene == null && attached[0]) {
                 attached[0] = false;
                 value.removeListener(listener);

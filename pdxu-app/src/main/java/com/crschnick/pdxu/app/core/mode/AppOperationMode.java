@@ -31,7 +31,7 @@ public abstract class AppOperationMode {
     private static boolean inShutdown;
 
     @Getter
-    private static boolean inShutdownHook;
+    private static volatile boolean inShutdownHook;
 
     private static AppOperationMode CURRENT = null;
 
@@ -44,12 +44,16 @@ public abstract class AppOperationMode {
     }
 
     public static void externalShutdown() {
+        // Set this even if a shutdown is already running.
+        // The platform thread might be blocked by the external shutdown from now on,
+        // e.g. when handling WM_ENDSESSION on Windows, so the running shutdown must not wait for it
+        inShutdownHook = true;
+
         // If we used System.exit(), we don't want to do this
         if (AppOperationMode.isInShutdown()) {
             return;
         }
 
-        inShutdownHook = true;
         TrackEvent.info("Received SIGTERM externally");
         AppOperationMode.shutdown(false);
     }

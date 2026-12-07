@@ -4,6 +4,7 @@ import com.crschnick.pdxu.app.comp.Comp;
 import com.crschnick.pdxu.app.comp.base.ModalButton;
 import com.crschnick.pdxu.app.comp.base.ModalOverlay;
 import com.crschnick.pdxu.app.core.AppI18n;
+import com.crschnick.pdxu.app.core.mode.AppOperationMode;
 import com.crschnick.pdxu.app.platform.PlatformInit;
 import com.crschnick.pdxu.app.platform.PlatformThread;
 import com.crschnick.pdxu.app.util.ThreadHelper;
@@ -78,6 +79,11 @@ public class AppDialog {
     }
 
     public static void show(ModalOverlay o, boolean wait) {
+        // The main window is being disposed and must not be created again
+        if (AppOperationMode.isInShutdown()) {
+            return;
+        }
+
         PlatformInit.init(true);
         AppMainWindow.init(true);
 

@@ -59,6 +59,11 @@ public class AppMainWindow {
     }
 
     public static void init(boolean show) {
+        // Don't create the window again after it was reset
+        if (AppOperationMode.isInShutdown()) {
+            return;
+        }
+
         if (INSTANCE != null
                 && INSTANCE.getStage() != null
                 && (!show || INSTANCE.getStage().isShowing())) {
