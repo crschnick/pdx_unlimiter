@@ -131,6 +131,11 @@ def getJvmArgs() {
         jvmRunArgs += ["-Dapple.awt.application.appearance=system"]
     }
 
+    // Windows larger than 4096px render blank with metal, see https://bugs.openjdk.org/browse/JDK-8396142
+    if (os.isMacOsX()) {
+        jvmRunArgs += ["-Dprism.maxTextureSize=8192"]
+    }
+
     // JavaFX performance adjustments
     jvmRunArgs += [
             "-Dprism.scrollcacheopt=true",
