@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
@@ -88,9 +89,15 @@ public class PdxToolsHelper {
     }
 
     public static synchronized void upload(List<? extends SavegameEntry<?, ?>> entries) throws IOException {
+        // Send the latest savegame first, as pdx.tools uses it as the main savegame
+        var sorted = entries.stream()
+                .sorted(Comparator.comparing((SavegameEntry<?, ?> e) -> e.getDate())
+                        .reversed())
+                .toList();
+
         var names = new ArrayList<String>();
         var files = new ArrayList<Path>();
-        for (var e : entries) {
+        for (var e : sorted) {
             var storage = SavegameContext.getContext(e).getStorage();
             var file = storage.getSavegameFile(e);
             if (!Files.exists(file)) {
