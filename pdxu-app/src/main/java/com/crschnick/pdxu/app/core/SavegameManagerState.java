@@ -14,6 +14,8 @@ import com.crschnick.pdxu.model.GameDate;
 import javafx.beans.property.*;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
 
 import lombok.Getter;
@@ -33,6 +35,8 @@ public class SavegameManagerState<T, I extends SavegameInfo<T>> {
 
     private final SimpleObjectProperty<SavegameCampaign<T, I>> globalSelectedCollection = new SimpleObjectProperty<>();
     private final SimpleObjectProperty<SavegameEntry<T, I>> globalSelectedEntry = new SimpleObjectProperty<>();
+    // Only accessed from the platform thread
+    private final ObservableList<SavegameEntry<T, I>> selectedEntries = FXCollections.observableArrayList();
     private final Filter filter = new Filter();
     private final ListProperty<SavegameCampaign<T, I>> shownCollections =
             new SimpleListProperty<>(FXCollections.observableList(new CopyOnWriteArrayList<>()));
@@ -70,6 +74,23 @@ public class SavegameManagerState<T, I extends SavegameInfo<T>> {
         gameSelected.addListener((observable, oldValue, newValue) -> {
             unselectCollectionAndEntry();
         });
+
+        // Keep the single entry selection in sync when the multi selection is reduced to one or zero entries
+        selectedEntries.addListener((ListChangeListener<? super SavegameEntry<T, I>>) c -> {
+            if (selectedEntries.size() == 1) {
+                selectEntry(selectedEntries.getFirst());
+            } else if (selectedEntries.isEmpty()) {
+                selectEntry(null);
+            }
+        });
+    }
+
+    public ObservableList<SavegameEntry<T, I>> getSelectedEntries() {
+        return selectedEntries;
+    }
+
+    public void clearSelectedEntries() {
+        selectedEntries.clear();
     }
 
     public ReadOnlyObjectProperty<SavegameCampaign<T, I>> globalSelectedCollectionProperty() {

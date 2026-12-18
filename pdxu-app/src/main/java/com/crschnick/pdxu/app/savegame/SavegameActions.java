@@ -9,6 +9,7 @@ import com.crschnick.pdxu.app.issue.ErrorEventFactory;
 import com.crschnick.pdxu.app.issue.TrackEvent;
 import com.crschnick.pdxu.app.util.DesktopHelper;
 import com.crschnick.pdxu.app.util.EditorProvider;
+import com.crschnick.pdxu.app.util.PdxToolsHelper;
 import com.crschnick.pdxu.app.util.RakalyHelper;
 import com.crschnick.pdxu.io.savegame.SavegameParseResult;
 import com.crschnick.pdxu.io.savegame.SavegameType;
@@ -17,6 +18,7 @@ import org.apache.commons.io.FileUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -178,6 +180,21 @@ public class SavegameActions {
                         true);
     }
 
+    public static <T, I extends SavegameInfo<T>> void uploadToPdxTools(SavegameEntry<T, I> e) {
+        TaskExecutor.getInstance()
+                .submitTask(
+                        () -> {
+                            SavegameContext.withSavegameContext(e, ctx -> {
+                                try {
+                                    PdxToolsHelper.upload(List.of(e));
+                                } catch (Exception ex) {
+                                    ErrorEventFactory.fromThrowable(ex).handle();
+                                }
+                            });
+                        },
+                        true);
+    }
+
     public static <T, I extends SavegameInfo<T>> void delete(SavegameEntry<T, I> e) {
         TaskExecutor.getInstance()
                 .submitTask(
@@ -185,6 +202,65 @@ public class SavegameActions {
                             SavegameContext.withSavegameContext(e, ctx -> {
                                 ctx.getStorage().delete(e);
                             });
+                        },
+                        false);
+    }
+
+    public static <T, I extends SavegameInfo<T>> void exportSavegames(List<SavegameEntry<T, I>> entries) {
+        TaskExecutor.getInstance()
+                .submitTask(
+                        () -> {
+                            for (var e : entries) {
+                                SavegameContext.withSavegameContext(e, ctx -> {
+                                    // Entries that were never scrolled into view are not loaded yet
+                                    if (e.getInfo() == null) {
+                                        ctx.getStorage().loadEntry(e);
+                                    }
+                                    if (e.getInfo() == null) {
+                                        return;
+                                    }
+
+                                    try {
+                                        FileExportTarget.createExportTarget(e).export();
+                                    } catch (Exception ex) {
+                                        ErrorEventFactory.fromThrowable(ex).handle();
+                                    }
+                                });
+                            }
+                        },
+                        true);
+    }
+
+    public static <T, I extends SavegameInfo<T>> void uploadToPdxTools(List<SavegameEntry<T, I>> entries) {
+        TaskExecutor.getInstance()
+                .submitTask(
+                        () -> {
+                            // Entries might have been deleted in the meantime
+                            var existing = entries.stream()
+                                    .filter(e -> SavegameContext.getContextIfExistent(e).isPresent())
+                                    .toList();
+                            if (existing.isEmpty()) {
+                                return;
+                            }
+
+                            try {
+                                PdxToolsHelper.upload(existing);
+                            } catch (Exception ex) {
+                                ErrorEventFactory.fromThrowable(ex).handle();
+                            }
+                        },
+                        true);
+    }
+
+    public static <T, I extends SavegameInfo<T>> void delete(List<SavegameEntry<T, I>> entries) {
+        TaskExecutor.getInstance()
+                .submitTask(
+                        () -> {
+                            for (var e : entries) {
+                                SavegameContext.withSavegameContext(e, ctx -> {
+                                    ctx.getStorage().delete(e);
+                                });
+                            }
                         },
                         false);
     }

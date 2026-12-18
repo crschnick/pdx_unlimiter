@@ -17,6 +17,7 @@ import com.crschnick.pdxu.app.savegame.SavegameEntry;
 import com.crschnick.pdxu.app.util.ConverterSupport;
 import com.crschnick.pdxu.app.util.GlobalTimer;
 import com.crschnick.pdxu.app.util.OsType;
+import com.crschnick.pdxu.app.util.PdxToolsHelper;
 import com.crschnick.pdxu.app.util.RakalyHelper;
 
 import javafx.application.Platform;
@@ -241,6 +242,18 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
             });
         }
 
+        if (PdxToolsHelper.shouldShowButton(context)) {
+            Button analyze = new Button(null, new FontIcon());
+            analyze.setGraphic(new FontIcon("mdi2c-chart-box-outline"));
+            analyze.setOnMouseClicked((m) -> {
+                SavegameActions.uploadToPdxTools(e);
+            });
+            analyze.getStyleClass().add(CLASS_ANALYZE);
+            analyze.setAccessibleText("Analyze in pdx.tools");
+            GuiTooltips.install(analyze, AppI18n.get("analyzePdxTools"));
+            dynamicButtons.getChildren().add(analyze);
+        }
+
         infoActions.add(ctx -> {
             if (!SavegameBranches.supportsBranching(e)) {
                 return;
@@ -436,7 +449,14 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
         entryNode.setAlignment(Pos.CENTER);
         entryNode.setFillWidth(true);
         entryNode.getStyleClass().add(CLASS_ENTRY);
-        entryNode.setOnMouseClicked(event -> savegameManagerState.selectEntry(e));
+        entryNode.setOnMouseClicked(event -> {
+            // Selecting multiple entries is handled by the list view
+            if (event.isShortcutDown() || event.isShiftDown()) {
+                return;
+            }
+
+            savegameManagerState.selectEntry(e);
+        });
         entryNode.accessibleTextProperty().bind(e.nameProperty());
 
         setupDragAndDrop(entryNode, e);

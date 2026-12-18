@@ -56,7 +56,8 @@ public class GuiSavegameEntryListComp<T, I extends SavegameInfo<T>> extends Simp
                                     .globalSelectedCollectionProperty()
                                     .get();
                             return selected != null ? selected.getSavegames() : List.of();
-                        })
+                        },
+                        savegameManagerState.getSelectedEntries())
                 .createRegion();
         grid.setOpacity(0.9);
         grid.getStyleClass().add(GuiStyle.CLASS_ENTRY_LIST);

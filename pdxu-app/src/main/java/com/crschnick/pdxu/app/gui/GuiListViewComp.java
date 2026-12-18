@@ -8,8 +8,11 @@ import com.crschnick.pdxu.app.platform.Listeners;
 
 import javafx.application.Platform;
 import javafx.beans.property.ListProperty;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 
@@ -27,6 +30,8 @@ public class GuiListViewComp<T> extends SimpleComp {
     private final Function<T, Comp<?>> nodeFactory;
     private final boolean fixSize;
     private final Supplier<Collection<T>> allItems;
+    // If set, multiple items can be selected and the selection is mirrored into this list
+    private final ObservableList<T> selection;
 
     @Override
     protected Region createSimple() {
@@ -53,6 +58,10 @@ public class GuiListViewComp<T> extends SimpleComp {
         Listeners.listenWeak(listView, AppLayoutModel.get().getSelected(), (lv, v) -> {
             lv.getSelectionModel().clearSelection();
         });
+
+        if (selection != null) {
+            setupMultiSelection(listView);
+        }
 
         Runnable updateFixedSize = () -> {
             if (!fixSize
@@ -87,5 +96,26 @@ public class GuiListViewComp<T> extends SimpleComp {
         });
 
         return pane;
+    }
+
+    private void setupMultiSelection(ListView<T> listView) {
+        var model = listView.getSelectionModel();
+        model.setSelectionMode(SelectionMode.MULTIPLE);
+        model.getSelectedItems().addListener((ListChangeListener<? super T>) c -> {
+            // The selected items can temporarily contain null values while the items are changed
+            var current = model.getSelectedItems().stream()
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (!current.equals(selection)) {
+                selection.setAll(current);
+            }
+        });
+
+        // Allow the selection to be cleared externally, e.g. after a batch action has been performed
+        selection.addListener((ListChangeListener<? super T>) c -> {
+            if (selection.isEmpty() && !model.isEmpty()) {
+                model.clearSelection();
+            }
+        });
     }
 }

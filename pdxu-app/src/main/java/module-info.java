@@ -54,6 +54,7 @@ open module com.crschnick.pdxu.app {
     requires jdk.management;
     requires jdk.management.agent;
     requires java.net.http;
+    requires jdk.httpserver;
     requires org.kohsuke.github;
     requires com.crschnick.pdxu.io;
     requires com.crschnick.pdxu.model;

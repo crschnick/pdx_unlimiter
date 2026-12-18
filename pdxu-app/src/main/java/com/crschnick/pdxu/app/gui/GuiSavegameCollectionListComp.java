@@ -91,7 +91,8 @@ public class GuiSavegameCollectionListComp<T, I extends SavegameInfo<T>> extends
                         c -> new GuiSavegameCampaignComp<>(c, () -> savegameManagerState.selectCollectionAsync(c)),
                         false,
                         () -> SavegameStorage.<T, I>get(savegameManagerState.getGame())
-                                .getCollections())
+                                .getCollections(),
+                        null)
                 .createRegion();
         list.getStyleClass().add(CLASS_CAMPAIGN_LIST);
         list.setAccessibleText("Campaign list");

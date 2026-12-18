@@ -4,6 +4,7 @@ import com.crschnick.pdxu.app.comp.SimpleComp;
 import com.crschnick.pdxu.app.core.AppFontSizes;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.SavegameManagerState;
+import com.crschnick.pdxu.app.core.window.AppDialog;
 import com.crschnick.pdxu.app.gui.game.GameGuiFactory;
 import com.crschnick.pdxu.app.info.SavegameInfo;
 import com.crschnick.pdxu.app.installation.Game;
@@ -13,8 +14,10 @@ import com.crschnick.pdxu.app.platform.BindingsHelper;
 import com.crschnick.pdxu.app.platform.Listeners;
 import com.crschnick.pdxu.app.savegame.*;
 import com.crschnick.pdxu.app.util.Hyperlinks;
+import com.crschnick.pdxu.app.util.PdxToolsHelper;
 
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
@@ -25,6 +28,7 @@ import javafx.scene.layout.Region;
 import lombok.RequiredArgsConstructor;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.List;
 
 import static com.crschnick.pdxu.app.gui.GuiStyle.*;
 
@@ -34,6 +38,7 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
     private enum Status {
         NONE,
         SELECTED,
+        BATCH,
         RUNNING
     }
 
@@ -214,6 +219,105 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
         return barPane;
     }
 
+    private Region createBatchStatusBar(List<SavegameEntry<T, I>> entries) {
+        BorderPane barPane = new BorderPane();
+        barPane.getStyleClass().add(CLASS_STATUS_BAR);
+
+        var game = savegameManagerState.getGame();
+        Label text = new Label(
+                AppI18n.get("savegamesSelected", entries.size()),
+                GameGuiFactory.get(game).createIcon());
+        AppFontSizes.xl(text);
+        text.setGraphicTextGap(9);
+        text.getStyleClass().add("text");
+        barPane.setLeft(text);
+        BorderPane.setAlignment(text, Pos.CENTER);
+
+        HBox buttons = new HBox();
+        buttons.setSpacing(10);
+        buttons.setFillHeight(true);
+        buttons.setAlignment(Pos.CENTER);
+        barPane.setRight(buttons);
+
+        {
+            Button export = new Button(AppI18n.get("export"));
+            export.setGraphic(new FontIcon("mdi-export"));
+            export.getStyleClass().add(CLASS_EXPORT);
+            export.setOnAction(event -> {
+                SavegameActions.exportSavegames(entries);
+                savegameManagerState.clearSelectedEntries();
+                event.consume();
+            });
+            buttons.getChildren().add(export);
+        }
+
+        var context = SavegameContext.getContextIfExistent(entries.getFirst());
+        if (context.isPresent() && PdxToolsHelper.shouldShowButton(context.get())) {
+            Button analyze = new Button(AppI18n.get("analyze"));
+            analyze.setGraphic(new FontIcon("mdi2c-chart-box-outline"));
+            analyze.getStyleClass().add(CLASS_ANALYZE);
+            analyze.setOnAction(event -> {
+                SavegameActions.uploadToPdxTools(entries);
+                event.consume();
+            });
+            buttons.getChildren().add(analyze);
+        }
+
+        {
+            Button delete = new Button(AppI18n.get("delete"));
+            delete.setGraphic(new FontIcon("mdi2t-trash-can-outline"));
+            delete.setOnAction(event -> {
+                if (AppDialog.confirm(
+                        "deleteSavegamesTitle", AppI18n.observable("deleteSelectedSavegamesContent", entries.size()))) {
+                    SavegameActions.delete(entries);
+                    savegameManagerState.clearSelectedEntries();
+                }
+                event.consume();
+            });
+            buttons.getChildren().add(delete);
+        }
+
+        {
+            Button clear = new Button();
+            clear.setGraphic(new FontIcon("mdi-close"));
+            GuiTooltips.install(clear, AppI18n.get("clearSelection"));
+            clear.setAccessibleText("Clear selection");
+            clear.setOnAction(event -> {
+                savegameManagerState.clearSelectedEntries();
+                event.consume();
+            });
+            buttons.getChildren().add(clear);
+        }
+
+        return barPane;
+    }
+
+    private boolean isBatchSelection() {
+        return savegameManagerState.getSelectedEntries().size() > 1;
+    }
+
+    // Must be called on the platform thread
+    private void updateBatch(Pane pane) {
+        if (status == Status.RUNNING) {
+            return;
+        }
+
+        if (isBatchSelection()) {
+            status = Status.BATCH;
+            show(pane, createBatchStatusBar(List.copyOf(savegameManagerState.getSelectedEntries())));
+            return;
+        }
+
+        if (status == Status.BATCH) {
+            hide(pane);
+            status = Status.NONE;
+            var sel = savegameManagerState.globalSelectedEntryProperty().get();
+            if (sel != null) {
+                select(pane, sel);
+            }
+        }
+    }
+
     private void show(Pane pane, Region bar) {
         Platform.runLater(() -> {
             pane.getChildren().setAll(bar);
@@ -230,7 +334,7 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
     private void select(Pane pane, SavegameEntry<T, I> e) {
         Region bar = createEntryStatusBar(e);
         Platform.runLater(() -> {
-            if (status == Status.RUNNING) {
+            if (status == Status.RUNNING || isBatchSelection()) {
                 return;
             }
 
@@ -241,7 +345,7 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
 
     private void unselect(Pane pane) {
         Platform.runLater(() -> {
-            if (status == Status.RUNNING) {
+            if (status == Status.RUNNING || isBatchSelection()) {
                 return;
             }
 
@@ -262,6 +366,11 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
     private void stopRunning(Pane pane) {
         hide(pane);
         status = Status.NONE;
+        if (isBatchSelection()) {
+            Platform.runLater(() -> updateBatch(pane));
+            return;
+        }
+
         var sel = savegameManagerState.globalSelectedEntryProperty().get();
         if (sel != null) {
             select(pane, sel);
@@ -283,6 +392,10 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
                     unselect(pane);
                 }
             });
+        });
+
+        savegameManagerState.getSelectedEntries().addListener((ListChangeListener<? super SavegameEntry<T, I>>) c -> {
+            Platform.runLater(() -> updateBatch(pane));
         });
 
         // The comp state is used, so the pane keeps the comp alive instead of the global property
