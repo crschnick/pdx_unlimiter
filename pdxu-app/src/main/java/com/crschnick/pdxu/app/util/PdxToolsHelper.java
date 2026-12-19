@@ -32,7 +32,7 @@ import java.util.concurrent.Executors;
 public class PdxToolsHelper {
 
     private static final String PDX_TOOLS = "https://pdx.tools";
-    private static final Set<Game> SUPPORTED_GAMES = Set.of(Game.EU4, Game.EU5, Game.CK3, Game.HOI4, Game.VIC3);
+    private static final Set<Game> SUPPORTED_GAMES = Set.of(Game.EU4, Game.EU5);
     private static final String TOKEN_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final int TOKEN_LENGTH = 32;
 

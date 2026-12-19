@@ -242,7 +242,7 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
             });
         }
 
-        if (PdxToolsHelper.shouldShowButton(context)) {
+        {
             Button analyze = new Button(null, new FontIcon());
             analyze.setGraphic(new FontIcon("mdi2c-chart-box-outline"));
             analyze.setOnMouseClicked((m) -> {
@@ -251,7 +251,13 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
             analyze.getStyleClass().add(CLASS_ANALYZE);
             analyze.setAccessibleText("Analyze in pdx.tools");
             GuiTooltips.install(analyze, AppI18n.get("analyzePdxTools"));
-            dynamicButtons.getChildren().add(analyze);
+            infoActions.add(ctx -> {
+                if (PdxToolsHelper.shouldShowButton(ctx)) {
+                    Platform.runLater(() -> {
+                        dynamicButtons.getChildren().add(analyze);
+                    });
+                }
+            });
         }
 
         infoActions.add(ctx -> {
