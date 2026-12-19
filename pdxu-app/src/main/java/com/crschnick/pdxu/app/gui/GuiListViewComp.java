@@ -10,6 +10,7 @@ import javafx.application.Platform;
 import javafx.beans.property.ListProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
@@ -51,7 +52,24 @@ public class GuiListViewComp<T> extends SimpleComp {
             @Override
             protected void updateItem(T item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty || item == null ? null : getNode.apply(item));
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                var node = getNode.apply(item);
+                // The VirtualFlow also updates invisible measurement cells that it doesn't track,
+                // which steal the shared node from its visible cell. If the node contains the focus owner,
+                // the focus traversal fails with an NPE in VirtualFlow.findOwnerCell
+                if (getGraphic() != node && lv.getScene() != null) {
+                    for (Node n = lv.getScene().getFocusOwner(); n != null; n = n.getParent()) {
+                        if (n == node) {
+                            lv.requestFocus();
+                            break;
+                        }
+                    }
+                }
+                setGraphic(node);
             }
         });
 
