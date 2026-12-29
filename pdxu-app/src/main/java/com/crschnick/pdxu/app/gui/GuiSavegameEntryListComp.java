@@ -1,6 +1,7 @@
 package com.crschnick.pdxu.app.gui;
 
 import com.crschnick.pdxu.app.comp.SimpleComp;
+import com.crschnick.pdxu.app.comp.base.PrettyImageHelper;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.SavegameManagerState;
 import com.crschnick.pdxu.app.gui.dialog.GuiImporter;
@@ -9,7 +10,6 @@ import com.crschnick.pdxu.app.info.SavegameInfo;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -26,8 +26,7 @@ public class GuiSavegameEntryListComp<T, I extends SavegameInfo<T>> extends Simp
 
     private Region createNoCampaignNode() {
         VBox v = new VBox();
-        Label text = new Label();
-        v.getChildren().add(text);
+        v.getChildren().add(PrettyImageHelper.ofFixedSize("graphics/FileBrowser.png", 106, 120).createRegion());
 
         Button importB = new Button(AppI18n.get("importSavegames"));
         importB.setOnAction(e -> {

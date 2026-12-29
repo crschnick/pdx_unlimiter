@@ -6,6 +6,7 @@ import com.crschnick.pdxu.app.util.OsType;
 
 import com.sun.jna.platform.win32.KnownFolders;
 import com.sun.jna.platform.win32.Shell32Util;
+import com.sun.jna.platform.win32.Win32Exception;
 
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -141,8 +142,15 @@ public abstract class AppSystemInfo {
                 return (localAppData = dir);
             }
 
-            var def = getUserHome().resolve("AppData").resolve("Local");
-            return def;
+            try {
+                return (localAppData = Path.of(Shell32Util.getKnownFolderPath(KnownFolders.FOLDERID_LocalAppData)));
+            } catch (Throwable e) {
+                if (!(e instanceof Win32Exception)) {
+                    ErrorEventFactory.fromThrowable(e).handle();
+                }
+            }
+
+            return (localAppData = getUserHome().resolve("AppData").resolve("Local"));
         }
 
         public Path getRoamingAppData() {
@@ -160,8 +168,16 @@ public abstract class AppSystemInfo {
                 return (roamingAppData = dir);
             }
 
-            var def = getUserHome().resolve("AppData").resolve("Roaming");
-            return def;
+            try {
+                return (roamingAppData =
+                        Path.of(Shell32Util.getKnownFolderPath(KnownFolders.FOLDERID_RoamingAppData)));
+            } catch (Throwable e) {
+                if (!(e instanceof Win32Exception)) {
+                    ErrorEventFactory.fromThrowable(e).handle();
+                }
+            }
+
+            return (roamingAppData = getUserHome().resolve("AppData").resolve("Roaming"));
         }
 
         @Override

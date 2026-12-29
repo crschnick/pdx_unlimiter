@@ -7,6 +7,7 @@ import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.AppLogs;
 import com.crschnick.pdxu.app.platform.LabelGraphic;
 import com.crschnick.pdxu.app.platform.PlatformThread;
+import com.crschnick.pdxu.app.prefs.AppPrefs;
 import com.crschnick.pdxu.app.util.OsType;
 
 import javafx.application.Platform;
@@ -29,6 +30,8 @@ import atlantafx.base.layout.ModalBox;
 import atlantafx.base.theme.Styles;
 import atlantafx.base.util.Animations;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ModalOverlayComp extends SimpleComp {
@@ -46,10 +49,9 @@ public class ModalOverlayComp extends SimpleComp {
     protected Region createSimple() {
         var bgRegion = background.createRegion();
         var modal = new ModalPane();
-        modal.setInTransitionFactory(
-                OsType.ofLocal() == OsType.LINUX ? null : node -> Animations.fadeIn(node, Duration.millis(150)));
-        modal.setOutTransitionFactory(
-                OsType.ofLocal() == OsType.LINUX ? null : node -> Animations.fadeOut(node, Duration.millis(50)));
+        modal.setInTransitionFactory(null);
+        modal.setOutTransitionFactory(null);
+        updateTransitions(modal);
         modal.focusedProperty().addListener((observable, oldValue, newValue) -> {
             var c = modal.getContent();
             if (newValue && c != null) {
@@ -88,6 +90,8 @@ public class ModalOverlayComp extends SimpleComp {
             }
         });
 
+        var buttonMap = new HashMap<ModalButton, Button>();
+
         modal.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
                 if (actionRunning.get()) {
@@ -100,17 +104,9 @@ public class ModalOverlayComp extends SimpleComp {
                             .filter(modalButton -> modalButton instanceof ModalButton mb && mb.isDefaultButton())
                             .findFirst();
                     if (def.isPresent()) {
-                        var mb = (ModalButton) def.get();
-                        if (mb.getAction() != null) {
-                            try {
-                                actionRunning.set(true);
-                                mb.getAction().run();
-                            } finally {
-                                actionRunning.set(false);
-                            }
-                        }
-                        if (mb.isClose()) {
-                            overlayContent.setValue(null);
+                        var foundButton = buttonMap.get((ModalButton) def.get());
+                        if (foundButton != null) {
+                            foundButton.fire();
                         }
                         event.consume();
                     }
@@ -137,7 +133,7 @@ public class ModalOverlayComp extends SimpleComp {
                         if (newValue.getContent() instanceof ModalOverlayContentComp mocc) {
                             mocc.setModalOverlay(newValue);
                         }
-                        showModalBox(modal, newValue);
+                        showModalBox(modal, newValue, buttonMap);
                     }
                 } catch (Throwable t) {
                     AppLogs.get().logException(null, t);
@@ -150,14 +146,28 @@ public class ModalOverlayComp extends SimpleComp {
 
         var current = overlayContent.getValue();
         if (current != null) {
-            showModalBox(modal, current);
+            showModalBox(modal, current, buttonMap);
         }
 
         return pane;
     }
 
-    private void showModalBox(ModalPane modal, ModalOverlay overlay) {
-        var modalBox = toBox(modal, overlay);
+    private void updateTransitions(ModalPane modal) {
+        var animate = OsType.ofLocal() != OsType.LINUX
+                && (AppPrefs.get() == null || !AppPrefs.get().performanceMode().get());
+        // Replacing a factory drops the listeners of a running transition, so only do it on an actual change
+        if (animate == (modal.getInTransitionFactory() != null)) {
+            return;
+        }
+
+        modal.setInTransitionFactory(animate ? node -> Animations.fadeIn(node, Duration.millis(150)) : null);
+        modal.setOutTransitionFactory(animate ? node -> Animations.fadeOut(node, Duration.millis(50)) : null);
+    }
+
+    private void showModalBox(ModalPane modal, ModalOverlay overlay, Map<ModalButton, Button> buttonMap) {
+        buttonMap.clear();
+        updateTransitions(modal);
+        var modalBox = toBox(modal, overlay, buttonMap);
         modal.setPersistent(overlay.isRequireCloseButtonForClose());
         modal.show(modalBox);
         if (!overlay.isHasCloseButton() || overlay.getTitle() == null) {
@@ -169,7 +179,7 @@ public class ModalOverlayComp extends SimpleComp {
         modal.requestFocus();
     }
 
-    private Region toBox(ModalPane pane, ModalOverlay newValue) {
+    private Region toBox(ModalPane pane, ModalOverlay newValue, Map<ModalButton, Button> buttonMap) {
         Region r = newValue.getContent().createRegion();
 
         var content = new VBox(r);
@@ -204,7 +214,8 @@ public class ModalOverlayComp extends SimpleComp {
             buttonBar.setAlignment(Pos.CENTER_RIGHT);
             for (var o : newValue.getButtons()) {
                 var node = o instanceof ModalButton mb ? toButton(mb) : ((Comp<?>) o).createRegion();
-                if (o instanceof ModalButton) {
+                if (o instanceof ModalButton mb) {
+                    buttonMap.put(mb, (Button) node);
                     node.widthProperty().addListener((observable, oldValue, n) -> {
                         var d = Math.min(Math.max(n.doubleValue(), 70.0), 200.0);
                         if (d > max.get()) {

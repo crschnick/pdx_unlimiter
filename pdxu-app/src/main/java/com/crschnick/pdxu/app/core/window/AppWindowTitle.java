@@ -3,17 +3,18 @@ package com.crschnick.pdxu.app.core.window;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.AppNames;
 import com.crschnick.pdxu.app.core.AppProperties;
+import com.crschnick.pdxu.app.platform.GlobalStringProperty;
 import com.crschnick.pdxu.app.update.AppDistributionType;
 
-import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 import lombok.Getter;
 
 public class AppWindowTitle {
 
+    // Changed by the update check, which runs on background threads
     @Getter
-    private static final StringProperty title = new SimpleStringProperty(createTitle());
+    private static final StringProperty title = new GlobalStringProperty(createTitle());
 
     public static void init() {
         var l = AppI18n.activeLanguage();

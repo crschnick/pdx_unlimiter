@@ -7,7 +7,6 @@ import com.crschnick.pdxu.app.core.window.AppDialog;
 import com.crschnick.pdxu.app.core.window.AppMainWindow;
 import com.crschnick.pdxu.app.core.window.AppWindowTitle;
 import com.crschnick.pdxu.app.gui.dialog.GuiNoGamesDialog;
-import com.crschnick.pdxu.app.gui.dialog.GuiWelcomeDialog;
 import com.crschnick.pdxu.app.installation.GameAppManager;
 import com.crschnick.pdxu.app.installation.GameCacheManager;
 import com.crschnick.pdxu.app.installation.GameInstallation;
@@ -83,7 +82,6 @@ public class AppBaseMode extends AppOperationMode {
         TrackEvent.info("Waiting for startup dialogs to close");
         AppDialog.waitForAllDialogsClose();
 
-        GuiWelcomeDialog.showAndWaitIfNeeded();
         AppConfigurationDialog.showIfNeeded();
         AppLegacyInstallDialog.showIfNeeded();
         GuiNoGamesDialog.showIfNeeded();

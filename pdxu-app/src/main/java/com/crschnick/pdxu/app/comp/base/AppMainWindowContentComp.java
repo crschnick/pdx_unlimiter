@@ -74,8 +74,11 @@ public class AppMainWindowContentComp extends SimpleComp {
                 }
             };
 
-            loadingIcon.setEffect(shadow);
-            loadingAnimation.start();
+            var animate = AppPrefs.get() == null || !AppPrefs.get().performanceMode().get();
+            if (animate) {
+                loadingIcon.setEffect(shadow);
+                loadingAnimation.start();
+            }
 
             // This allows for assigning logos even if AppImages has not been initialized yet
             var dir = "img/loading/";

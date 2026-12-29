@@ -59,30 +59,39 @@ public class AppI18n {
             return null;
         }
 
+        var key = getKey(s);
+
+        // Don't cache vars
+        if (vars.length > 0) {
+            return Bindings.createStringBinding(
+                    () -> {
+                        return getLocalised(key, vars);
+                    },
+                    currentLanguage);
+        }
+
         synchronized (this) {
-            var key = getKey(s);
-
-            // Don't cache vars
-            if (vars.length > 0) {
-                var binding = Bindings.createStringBinding(
-                        () -> {
-                            return getLocalised(key, vars);
-                        },
-                        currentLanguage);
-                return binding;
+            var ref = observableCache.get(key);
+            var found = ref != null ? ref.get() : null;
+            if (found != null) {
+                return found;
             }
+        }
 
+        // Creating the binding locks the language property, which must not happen while holding this lock
+        // as the language listeners call back into here
+        var binding = Bindings.createStringBinding(
+                () -> {
+                    return getLocalised(key, vars);
+                },
+                currentLanguage);
+        synchronized (this) {
             var ref = observableCache.get(key);
             var found = ref != null ? ref.get() : null;
             if (found != null) {
                 return found;
             }
 
-            var binding = Bindings.createStringBinding(
-                    () -> {
-                        return getLocalised(key, vars);
-                    },
-                    currentLanguage);
             observableCache.values().removeIf(r -> r.get() == null);
             observableCache.put(key, new WeakReference<>(binding));
             return binding;
@@ -106,7 +115,9 @@ public class AppI18n {
                 PlatformThread.runLaterIfNeededBlocking(() -> {
                     AppPrefs.get().language().subscribe(n -> {
                         try {
-                            var newValue = n != null ? AppI18nData.load(n) : null;
+                            var newValue = n == SupportedLocale.getEnglish()
+                                    ? english
+                                    : n != null ? AppI18nData.load(n) : null;
                             PlatformThread.runLaterIfNeeded(() -> {
                                 currentLanguage.setValue(newValue);
                                 Locale.setDefault(n != null ? n.getLocale() : Locale.ENGLISH);

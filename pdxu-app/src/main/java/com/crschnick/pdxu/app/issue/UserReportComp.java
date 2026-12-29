@@ -4,6 +4,7 @@ import com.crschnick.pdxu.app.comp.base.*;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.AppLogs;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
 import javafx.geometry.Orientation;
@@ -26,11 +27,11 @@ public class UserReportComp extends ModalOverlayContentComp {
         this.includedDiagnostics = new SimpleListProperty<>(FXCollections.observableArrayList());
     }
 
-    public static boolean show(ErrorEvent event) {
+    public static boolean show(ErrorEvent event, boolean troubleshoot) {
         var comp = new UserReportComp(event);
         var modal = ModalOverlay.of("errorHandler", comp);
         var sent = new SimpleBooleanProperty();
-        modal.addButton(new ModalButton(
+        var sendButton = modal.addButton(new ModalButton(
                 "sendReport",
                 () -> {
                     comp.send();
@@ -38,6 +39,11 @@ public class UserReportComp extends ModalOverlayContentComp {
                 },
                 true,
                 true));
+        if (troubleshoot) {
+            sendButton.augment(button -> button.disableProperty()
+                    .bind(Bindings.createBooleanBinding(
+                            () -> comp.text.get() == null || comp.text.get().isBlank(), comp.text)));
+        }
         modal.showAndWait();
         return sent.get();
     }

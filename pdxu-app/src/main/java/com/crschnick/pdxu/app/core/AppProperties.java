@@ -134,6 +134,7 @@ public class AppProperties {
 
         // We require the user dir from here
         AppDirectoryPermissionsCheck.checkDirectory(dataDir);
+        AppDirectoryPermissionsCheck.restrictToOwner(dataDir);
         AppCache.setBasePath(dataDir.resolve("cache"));
         UUID id = AppCache.getNonNull("uuid", UUID.class, () -> null);
         if (id == null) {

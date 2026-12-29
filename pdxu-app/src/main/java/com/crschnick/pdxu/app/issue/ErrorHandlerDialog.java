@@ -60,7 +60,7 @@ public class ErrorHandlerDialog {
                 errorModal.addButton(new ModalButton(
                         "report",
                         () -> {
-                            if (UserReportComp.show(event)) {
+                            if (UserReportComp.show(event, false)) {
                                 comp.getTakenAction().setValue(ErrorAction.ignore());
                                 errorModal.close();
                             }

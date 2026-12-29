@@ -6,14 +6,14 @@ import com.crschnick.pdxu.app.core.AppVersion;
 import com.crschnick.pdxu.app.core.mode.AppOperationMode;
 import com.crschnick.pdxu.app.issue.ErrorEventFactory;
 import com.crschnick.pdxu.app.issue.TrackEvent;
+import com.crschnick.pdxu.app.platform.GlobalBooleanProperty;
+import com.crschnick.pdxu.app.platform.GlobalObjectProperty;
 import com.crschnick.pdxu.app.prefs.AppPrefs;
 import com.crschnick.pdxu.app.util.BooleanScope;
 import com.crschnick.pdxu.app.util.ThreadHelper;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.Property;
-import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -29,8 +29,9 @@ import java.util.List;
 @Getter
 public abstract class UpdateHandler {
 
-    protected final Property<AvailableRelease> lastUpdateCheckResult = new SimpleObjectProperty<>();
-    protected final BooleanProperty busy = new SimpleBooleanProperty();
+    // These are changed by background threads while the UI adds and removes listeners
+    protected final Property<AvailableRelease> lastUpdateCheckResult = new GlobalObjectProperty<>();
+    protected final BooleanProperty busy = new GlobalBooleanProperty();
 
     protected UpdateHandler(boolean startBackgroundThread) {
         if (startBackgroundThread && !AppProperties.get().isUnattendedRun()) {
@@ -41,7 +42,9 @@ public abstract class UpdateHandler {
             if (newValue != null) {
                 // Show available update in PTB more aggressively
                 if (!AppOperationMode.isInStartup()) {
-                    UpdateAvailableDialog.showIfNeeded(false);
+                    // Showing the dialog waits for the platform thread, which must not happen while the property is locked.
+                    // Don't refresh again, as that would trigger this listener in a loop
+                    ThreadHelper.runAsync(() -> UpdateAvailableDialog.showIfNeeded(false, false));
                 }
             }
         });

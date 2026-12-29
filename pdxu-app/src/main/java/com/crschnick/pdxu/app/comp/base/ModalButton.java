@@ -39,4 +39,9 @@ public class ModalButton {
     public static ModalButton cancel(Runnable action) {
         return new ModalButton("cancel", action, true, false);
     }
+
+    public ModalButton augment(Consumer<Button> augment) {
+        this.augment = augment;
+        return this;
+    }
 }

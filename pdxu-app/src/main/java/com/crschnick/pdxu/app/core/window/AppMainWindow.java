@@ -6,6 +6,7 @@ import com.crschnick.pdxu.app.core.*;
 import com.crschnick.pdxu.app.core.mode.AppOperationMode;
 import com.crschnick.pdxu.app.issue.ErrorEventFactory;
 import com.crschnick.pdxu.app.issue.TrackEvent;
+import com.crschnick.pdxu.app.platform.GlobalObjectProperty;
 import com.crschnick.pdxu.app.platform.NativeWinWindowControl;
 import com.crschnick.pdxu.app.platform.PlatformThread;
 import com.crschnick.pdxu.app.prefs.AppPrefs;
@@ -42,8 +43,9 @@ public class AppMainWindow {
     @Getter
     private static final Property<AppLayoutComp.Structure> loadedContent = new SimpleObjectProperty<>();
 
+    // Changed by startup threads while the window content is created
     @Getter
-    private static final Property<String> loadingText = new SimpleObjectProperty<>();
+    private static final Property<String> loadingText = new GlobalObjectProperty<>();
 
     private static AppMainWindow INSTANCE;
 
@@ -90,15 +92,21 @@ public class AppMainWindow {
         AppModifiedStage.prepareStage(stage);
 
         var content = new AppMainWindowContentComp(stage).createRegion();
+        var performanceMode = AppPrefs.get() != null ? AppPrefs.get().performanceMode() : new SimpleBooleanProperty();
         content.opacityProperty()
                 .bind(Bindings.createDoubleBinding(
                         () -> {
                             if (OsType.ofLocal() != OsType.MACOS) {
                                 return 1.0;
                             }
+                            // A translucent root is rendered to an offscreen buffer first
+                            if (performanceMode.get()) {
+                                return 1.0;
+                            }
                             return stage.isFocused() ? 1.0 : 0.8;
                         },
-                        stage.focusedProperty()));
+                        stage.focusedProperty(),
+                        performanceMode));
         var scene = new Scene(content, -1, -1, false);
         content.prefWidthProperty().bind(scene.widthProperty());
         content.prefHeightProperty().bind(scene.heightProperty());

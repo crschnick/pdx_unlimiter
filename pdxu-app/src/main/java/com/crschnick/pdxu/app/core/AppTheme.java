@@ -75,6 +75,8 @@ public class AppTheme {
             var scene = s.getScene();
             if (scene != null) {
                 applyClasses(scene.getRoot(), AppPrefs.get().theme().getValue(), pm);
+                // Null restores the system preference
+                scene.getPreferences().setReducedMotion(pm ? true : null);
             }
         });
     }

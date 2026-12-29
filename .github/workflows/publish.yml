@@ -181,6 +181,8 @@ jobs:
           prerelease: false
           make_latest: true
           tag_name: ${{ env.VERSION }}
+          # Otherwise the tag is created on the default branch
+          target_commitish: ${{ github.ref_name }}
           files: |
             dist/build/dist/github-release/*
 
