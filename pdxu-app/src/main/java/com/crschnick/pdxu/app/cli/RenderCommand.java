@@ -1,6 +1,7 @@
 package com.crschnick.pdxu.app.cli;
 
 import com.crschnick.pdxu.app.gui.game.Ck3TagRenderer;
+import com.crschnick.pdxu.app.gui.game.CoatOfArmsRenderer;
 import com.crschnick.pdxu.app.gui.game.Eu5TagRenderer;
 import com.crschnick.pdxu.app.gui.game.Vic3TagRenderer;
 import com.crschnick.pdxu.app.installation.Game;
@@ -37,7 +38,7 @@ public class RenderCommand implements Runnable {
 
     @CommandLine.Option(
             names = {"-g", "--game"},
-            description = "The game id (ck3, vic3, eu5)",
+            description = "The game id (ck3, vic3, eu5, imperator)",
             paramLabel = "<game>",
             required = true,
             converter = GameConverter.class)
@@ -101,6 +102,9 @@ public class RenderCommand implements Runnable {
             }
             case EU5 -> {
                 eu5(map);
+            }
+            case IMPERATOR -> {
+                imperator(map);
             }
         }
     }
@@ -199,6 +203,39 @@ public class RenderCommand implements Runnable {
                         System.out.println("Rendering " + s + " ...");
                         var coa = CoatOfArms.fromNode(node, null);
                         var image = Ck3TagRenderer.renderImage(coa, context, size, false);
+                        consumer.accept(s, image);
+                    } catch (Exception exception) {
+                        System.err.println(String.format("Error for %s:", s));
+                        exception.printStackTrace();
+                    }
+                },
+                false);
+    }
+
+    private void imperator(FailableBiConsumer<String, BufferedImage, Exception> consumer) throws Exception {
+        var mods = this.mods.stream()
+                .map(s -> GameInstallation.ALL
+                        .get(Game.IMPERATOR)
+                        .getModForSavegameId(s)
+                        .orElseThrow(() -> new IllegalArgumentException("Mod not found: " + s)))
+                .toList();
+
+        var context = GameFileContext.forGameAndMods(Game.IMPERATOR, mods);
+        var all = Vic3TagRenderer.loadCoatOfArmsNode(new NodeEnvironment(Map.of()), context);
+        all.forEach(
+                (s, node) -> {
+                    if (!node.isArray()) {
+                        return;
+                    }
+
+                    if (selector != null && selector.stream().noneMatch(sel -> sel.equalsIgnoreCase(s))) {
+                        return;
+                    }
+
+                    try {
+                        System.out.println("Rendering " + s + " ...");
+                        var coa = Vic3TagRenderer.parseCoatOfArms(node.getArrayNode(), all);
+                        var image = CoatOfArmsRenderer.IMPERATOR.renderImage(coa, context, (int) (1.5 * size), size);
                         consumer.accept(s, image);
                     } catch (Exception exception) {
                         System.err.println(String.format("Error for %s:", s));

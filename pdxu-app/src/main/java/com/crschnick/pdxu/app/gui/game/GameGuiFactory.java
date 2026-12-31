@@ -41,6 +41,7 @@ public abstract class GameGuiFactory<T, I extends SavegameInfo<T>> {
         ALL.put(Game.CK2, new Ck2GuiFactory());
         ALL.put(Game.VIC2, new Vic2GuiFactory());
         ALL.put(Game.VIC3, new Vic3GuiFactory());
+        ALL.put(Game.IMPERATOR, new ImperatorGuiFactory());
     }
 
     @SuppressWarnings("unchecked")

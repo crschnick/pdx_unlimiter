@@ -5,6 +5,7 @@ import com.crschnick.pdxu.app.info.ck3.Ck3SavegameData;
 import com.crschnick.pdxu.app.info.eu4.Eu4SavegameData;
 import com.crschnick.pdxu.app.info.eu5.Eu5SavegameData;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4SavegameData;
+import com.crschnick.pdxu.app.info.imperator.ImperatorSavegameData;
 import com.crschnick.pdxu.app.info.stellaris.StellarisSavegameData;
 import com.crschnick.pdxu.app.info.vic2.Vic2SavegameData;
 import com.crschnick.pdxu.app.info.vic3.Vic3SavegameData;
@@ -31,7 +32,8 @@ import java.util.UUID;
     @JsonSubTypes.Type(value = Hoi4SavegameData.class),
     @JsonSubTypes.Type(value = Vic2SavegameData.class),
     @JsonSubTypes.Type(value = Vic3SavegameData.class),
-    @JsonSubTypes.Type(value = Ck2SavegameData.class)
+    @JsonSubTypes.Type(value = Ck2SavegameData.class),
+    @JsonSubTypes.Type(value = ImperatorSavegameData.class)
 })
 public abstract class SavegameData<T> {
 
@@ -94,6 +96,10 @@ public abstract class SavegameData<T> {
 
     public Eu5SavegameData eu5() {
         return (Eu5SavegameData) this;
+    }
+
+    public ImperatorSavegameData imperator() {
+        return (ImperatorSavegameData) this;
     }
 
     public Hoi4SavegameData hoi4() {

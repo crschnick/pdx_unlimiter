@@ -202,6 +202,21 @@ public class GameImage {
     public static Image VIC2_ICON_DIPLOMATIC_POINTS;
     public static Image VIC2_ICON_PLURALITY;
 
+    public static Image IMPERATOR_BACKGROUND;
+    public static Image IMPERATOR_ICON_IRONMAN;
+    public static Image IMPERATOR_ICON_RULER;
+    public static Image IMPERATOR_ICON_MARTIAL;
+    public static Image IMPERATOR_ICON_FINESSE;
+    public static Image IMPERATOR_ICON_CHARISMA;
+    public static Image IMPERATOR_ICON_ZEAL;
+    public static Image IMPERATOR_ICON_GOLD;
+    public static Image IMPERATOR_ICON_MANPOWER;
+    public static Image IMPERATOR_ICON_STABILITY;
+    public static Image IMPERATOR_ICON_POPULATION;
+    public static Image IMPERATOR_FLAG_AREA;
+    public static Image IMPERATOR_FLAG_OVERLAY;
+    public static Image IMPERATOR_FLAG_SHADOW;
+
     public static Image VIC3_BACKGROUND;
     public static Image VIC3_ICON_IRONMAN;
     public static Image VIC3_ICON_ACHIEVEMENT_ELIGIBLE;
@@ -230,7 +245,8 @@ public class GameImage {
                 Game.STELLARIS, GameImage::loadStellarisImages,
                 Game.CK2, GameImage::loadCk2Images,
                 Game.VIC2, GameImage::loadVic2Images,
-                Game.VIC3, GameImage::loadVic3Images);
+                Game.VIC3, GameImage::loadVic3Images,
+                Game.IMPERATOR, GameImage::loadImperatorImages);
 
         if (g != null) {
             loadFuncs.get(g).run();
@@ -255,6 +271,29 @@ public class GameImage {
             });
         }
         return img;
+    }
+
+    public static void loadImperatorImages() {
+        var installPath = GameInstallation.ALL.get(Game.IMPERATOR).getInstallDir();
+        Path i = installPath.resolve("game").resolve("gfx").resolve("interface").resolve("icons");
+
+        IMPERATOR_BACKGROUND = ImageHelper.loadImage(
+                GameInstallation.ALL.get(Game.IMPERATOR).getType().chooseBackgroundImage(installPath));
+        IMPERATOR_ICON_IRONMAN = ImageHelper.loadImage(i.resolve("shared_icons").resolve("ironman.dds"));
+        IMPERATOR_ICON_RULER = ImageHelper.loadImage(i.resolve("shared_icons").resolve("legitimacy.dds"));
+        IMPERATOR_ICON_MARTIAL = ImageHelper.loadImage(i.resolve("powers").resolve("military.dds"));
+        IMPERATOR_ICON_FINESSE = ImageHelper.loadImage(i.resolve("powers").resolve("civic.dds"));
+        IMPERATOR_ICON_CHARISMA = ImageHelper.loadImage(i.resolve("powers").resolve("oratory.dds"));
+        IMPERATOR_ICON_ZEAL = ImageHelper.loadImage(i.resolve("powers").resolve("religious.dds"));
+        IMPERATOR_ICON_GOLD = ImageHelper.loadImage(i.resolve("shared_icons").resolve("treasury.dds"));
+        IMPERATOR_ICON_MANPOWER = ImageHelper.loadImage(i.resolve("shared_icons").resolve("manpower.dds"));
+        IMPERATOR_ICON_STABILITY = ImageHelper.loadImage(i.resolve("shared_icons").resolve("stability.dds"));
+        IMPERATOR_ICON_POPULATION = ImageHelper.loadImage(i.resolve("shared_icons").resolve("population.dds"));
+
+        Path f = installPath.resolve("game").resolve("gfx").resolve("interface").resolve("map");
+        IMPERATOR_FLAG_AREA = ImageHelper.loadImage(f.resolve("flag_area.dds"));
+        IMPERATOR_FLAG_OVERLAY = ImageHelper.loadImage(f.resolve("flag_overlay.dds"));
+        IMPERATOR_FLAG_SHADOW = ImageHelper.loadImage(f.resolve("flag_shadow.dds"));
     }
 
     public static void loadVic3Images() {

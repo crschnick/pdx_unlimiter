@@ -10,6 +10,7 @@ import com.crschnick.pdxu.app.info.eu4.Eu4SavegameInfo;
 import com.crschnick.pdxu.app.info.eu5.Eu5SavegameInfo;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4Names;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4SavegameInfo;
+import com.crschnick.pdxu.app.info.imperator.ImperatorSavegameInfo;
 import com.crschnick.pdxu.app.info.stellaris.StellarisSavegameInfo;
 import com.crschnick.pdxu.app.info.vic2.Vic2SavegameInfo;
 import com.crschnick.pdxu.app.info.vic3.Vic3SavegameInfo;
@@ -203,6 +204,15 @@ public abstract class SavegameStorage<T, I extends SavegameInfo<T>> {
                 return info.getData().eu5().getName();
             }
         });
+        ALL.put(
+                Game.IMPERATOR,
+                new SavegameStorage<>(
+                        "imperator", GameDateType.EU4, SavegameType.IMPERATOR, ImperatorSavegameInfo.class) {
+                    @Override
+                    protected String getDefaultCampaignName(ImperatorSavegameInfo info) {
+                        return info.getData().imperator().getCountryName();
+                    }
+                });
 
         for (SavegameStorage<?, ?> s : ALL.values()) {
             try {

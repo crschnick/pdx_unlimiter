@@ -7,4 +7,10 @@ apply from: "$rootDir/gradle/gradle_scripts/lombok.gradle"
 
 dependencies {
     compileOnly 'org.graalvm.polyglot:polyglot:25.0.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
 }

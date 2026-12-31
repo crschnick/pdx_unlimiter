@@ -504,6 +504,56 @@ public interface SavegameType {
         return null;
     }
 
+    SavegameType IMPERATOR = new SavegameType() {
+
+        @Override
+        public SavegameStructure determineStructure(byte[] input) {
+            return SavegameStructure.IMPERATOR;
+        }
+
+        @Override
+        public boolean isCompressed(byte[] input) {
+            return ModernHeader.determineHeaderForFile(input).isCompressed();
+        }
+
+        @Override
+        public String getFileEnding() {
+            return "rome";
+        }
+
+        @Override
+        public boolean isBinary(byte[] input) {
+            // Compressed savegames are also passed through the melter, which decompresses them
+            var header = ModernHeader.determineHeaderForFile(input);
+            return header.binary() || header.isCompressed();
+        }
+
+        @Override
+        public TextFormatParser getParser() {
+            return TextFormatParser.ck3();
+        }
+
+        @Override
+        public UUID getCampaignIdHeuristic(SavegameContent c) {
+            return UUID.fromString(c.get().getNodeForKey("playthrough_id").getString());
+        }
+
+        @Override
+        public void generateNewCampaignIdHeuristic(SavegameContent c) {
+            c.get().getNodeForKey("playthrough_id")
+                    .getValueNode()
+                    .set(new ValueNode(UUID.randomUUID().toString(), true));
+        }
+
+        @Override
+        public SavegameContent disableIronman(SavegameContent c) {
+            disableIronmanFlag(c.get(), "ironman");
+            disableIronmanFlag(c.get(), "iron");
+            disableIronmanFlag(c.get(), "game_configuration", "ironman");
+            return c;
+        }
+    };
+
     SavegameStructure determineStructure(byte[] input);
 
     boolean isCompressed(byte[] input);

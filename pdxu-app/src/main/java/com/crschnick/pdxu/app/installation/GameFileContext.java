@@ -6,6 +6,7 @@ import com.crschnick.pdxu.app.info.ck3.Ck3SavegameData;
 import com.crschnick.pdxu.app.info.eu4.Eu4SavegameData;
 import com.crschnick.pdxu.app.info.eu5.Eu5SavegameData;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4SavegameData;
+import com.crschnick.pdxu.app.info.imperator.ImperatorSavegameData;
 import com.crschnick.pdxu.app.info.stellaris.StellarisSavegameData;
 import com.crschnick.pdxu.app.info.vic2.Vic2SavegameData;
 import com.crschnick.pdxu.app.info.vic3.Vic3SavegameData;
@@ -28,7 +29,8 @@ public class GameFileContext {
             SavegameType.STELLARIS, Game.STELLARIS,
             SavegameType.CK2, Game.CK2,
             SavegameType.VIC2, Game.VIC2,
-            SavegameType.VIC3, Game.VIC3);
+            SavegameType.VIC3, Game.VIC3,
+            SavegameType.IMPERATOR, Game.IMPERATOR);
 
     public static final Map<Class<? extends SavegameData<?>>, Game> INFO_MAP = Map.of(
             Eu5SavegameData.class, Game.EU5,
@@ -38,7 +40,8 @@ public class GameFileContext {
             Vic2SavegameData.class, Game.VIC2,
             Vic3SavegameData.class, Game.VIC3,
             StellarisSavegameData.class, Game.STELLARIS,
-            Ck3SavegameData.class, Game.CK3);
+            Ck3SavegameData.class, Game.CK3,
+            ImperatorSavegameData.class, Game.IMPERATOR);
 
     private final Game game;
     private final List<GameMod> mods;

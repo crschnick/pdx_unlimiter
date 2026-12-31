@@ -92,6 +92,17 @@ public enum Game {
             null,
             List.of("Europa Universalis V", "Europa Universalis 5"),
             GameInstallType.EU5),
+
+    IMPERATOR(
+            "imperator",
+            "IMPERATOR",
+            "ImperatorRome",
+            null,
+            859580,
+            null,
+            null,
+            List.of("ImperatorRome", "Imperator Rome"),
+            GameInstallType.IMPERATOR),
     ;
 
     private final String id;
