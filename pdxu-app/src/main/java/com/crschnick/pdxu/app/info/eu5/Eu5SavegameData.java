@@ -16,6 +16,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import lombok.Getter;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -68,8 +69,29 @@ public class Eu5SavegameData extends SavegameData<Eu5Tag> {
     private static Long getPlayerId(SavegameContent content) {
         var countryId =
                 NodePointer.builder().name("played_country").name("country").build();
-        var tagId = countryId.get(content.get());
-        return tagId != null ? tagId.getLong() : null;
+        var countryNode = countryId.get(content.get());
+        if (countryNode == null || !countryNode.isValue()) {
+            return null;
+        }
+
+        var country = countryNode.getString();
+        if (country.matches("\\d{1,18}")) {
+            return Long.parseLong(country);
+        }
+
+        // Some savegames contain the country tag instead of the id
+        var tags = content.get().getNodeForKeysIfExistent("countries", "tags").filter(Node::isArray);
+        if (tags.isEmpty()) {
+            return null;
+        }
+
+        var found = new ArrayList<Long>();
+        tags.get().forEach((id, tag) -> {
+            if (id != null && id.matches("\\d{1,18}") && tag.isValue() && country.equals(tag.getString())) {
+                found.add(Long.parseLong(id));
+            }
+        });
+        return found.size() > 0 ? found.getFirst() : null;
     }
 
     @Override
@@ -97,9 +119,12 @@ public class Eu5SavegameData extends SavegameData<Eu5Tag> {
                 .orElse(null);
         date = GameDateType.EU5.fromString(
                 content.get().getNodeForKeys("metadata", "date").getString());
-        mods = content.get().getNodeForKeyIfExistent("mods").map(Node::getNodeArray).orElse(List.of()).stream()
-                .map(Node::getString)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        mods = new LinkedHashSet<>();
+        // This is a map of mod names to versions
+        content.get()
+                .getNodeForKeysIfExistent("metadata", "playthrough_playset_info", "latest_mods_used")
+                .filter(Node::isArray)
+                .ifPresent(n -> n.forEach((name, modVersion) -> mods.add(unquoteKey(name))));
         dlcs = content
                 .get()
                 .getNodeForKey("metadata")
@@ -123,6 +148,15 @@ public class Eu5SavegameData extends SavegameData<Eu5Tag> {
                 .map(Node::getBoolean)
                 .orElse(false);
         initVersion(content.get());
+    }
+
+    private static String unquoteKey(String key) {
+        // In contrast to values, the quotes and escapes of keys are retained by the parser
+        if (key.length() < 2 || !key.startsWith("\"") || !key.endsWith("\"")) {
+            return key;
+        }
+
+        return key.substring(1, key.length() - 1).replaceAll("\\\\(.)", "$1");
     }
 
     private void initVersion(Node n) {

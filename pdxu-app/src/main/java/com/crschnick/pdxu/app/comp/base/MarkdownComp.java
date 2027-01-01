@@ -189,7 +189,7 @@ public class MarkdownComp extends Comp<CompStructure<StackPane>> {
             } catch (Throwable t) {
                 // The webkit library can be missing or blocked, e.g. by Windows application control
                 var event = ErrorEventFactory.fromThrowable(t);
-                if (t instanceof UnsatisfiedLinkError) {
+                if (t instanceof LinkageError) {
                     event.discard();
                 }
                 event.handle();

@@ -78,15 +78,16 @@ public class SavegameActions {
     }
 
     public static void loadLatestSavegameCheckpoint(Game g) {
-        var savegames = SavegameWatcher.ALL.get(g).getSavegames();
-        if (savegames.size() == 0) {
+        var latest = SavegameWatcher.ALL.get(g).getLatest();
+        if (latest.isEmpty()) {
             return;
         }
 
+        var target = latest.get();
         SavegameType type = SavegameStorage.get(g).getType();
         SavegameParseResult r = null;
         try {
-            var file = savegames.getFirst().path;
+            var file = target.path;
             var bytes = type.isBinary(file) ? RakalyHelper.toEquivalentPlaintext(file) : Files.readAllBytes(file);
             var struc = type.determineStructure(bytes);
             r = struc.parse(bytes);
@@ -102,12 +103,8 @@ public class SavegameActions {
             @Override
             public void success(SavegameParseResult.Success s) {
                 try {
-                    var first = savegames.size() > 0 ? savegames.getFirst() : null;
-                    var targetUuid = Optional.ofNullable(
-                                    first != null
-                                            ? first.getCampaignIdOverride().orElse(null)
-                                            : null)
-                            .orElse(type.getCampaignIdHeuristic(s.content));
+                    var targetUuid = target.getCampaignIdOverride()
+                            .orElseGet(() -> type.getCampaignIdHeuristic(s.content));
                     SavegameStorage.get(g)
                             .getSavegameCampaign(targetUuid)
                             .flatMap(col -> col.entryStream().findFirst())
@@ -130,23 +127,21 @@ public class SavegameActions {
     }
 
     public static void importLatestSavegame(Game g) {
-        var savegames = SavegameWatcher.ALL.get(g).getSavegames();
-        if (savegames.size() == 0) {
-            return;
-        }
-
-        FileImporter.importTargets(Set.of(savegames.getFirst()));
+        // The list can change at any time, so only query it once
+        SavegameWatcher.ALL.get(g).getLatest().ifPresent(target -> {
+            FileImporter.importTargets(Set.of(target));
+        });
     }
 
     public static void importLatestAndLaunch(Game g) {
-        var savegames = SavegameWatcher.ALL.get(g).getSavegames();
-        if (savegames.size() == 0) {
+        var latest = SavegameWatcher.ALL.get(g).getLatest();
+        if (latest.isEmpty()) {
             return;
         }
 
-        var target = savegames.getFirst();
+        var target = latest.get();
         var checksum = target.getSourceFileChecksum();
-        savegames.getFirst().importTarget(s -> {
+        target.importTarget(s -> {
             if (s.isEmpty()) {
                 SavegameStorage.get(g).getEntryForSourceFileChecksum(checksum).ifPresent(e -> {
                     // The info is loaded asynchronously only when the savegame is opened in the gui.

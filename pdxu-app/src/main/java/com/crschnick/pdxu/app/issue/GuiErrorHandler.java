@@ -3,6 +3,7 @@ package com.crschnick.pdxu.app.issue;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.AppLayoutModel;
 import com.crschnick.pdxu.app.platform.LabelGraphic;
+import com.crschnick.pdxu.app.platform.PlatformState;
 
 import java.time.Duration;
 
@@ -14,17 +15,10 @@ public class GuiErrorHandler extends GuiErrorHandlerBase implements ErrorHandler
     public void handle(ErrorEvent event) {
         log.handle(event);
 
-        if (!startupGui(throwable -> {
-            var second = ErrorEventFactory.fromThrowable(throwable).build();
-            log.handle(second);
-            ErrorAction.ignore().handle(second);
-        })) {
-            return;
-        }
-
+        // Starting the GUI would open the main window, which should not happen for omitted errors
         if (event.isOmitted()) {
             ErrorAction.ignore().handle(event);
-            if (AppLayoutModel.get() != null) {
+            if (PlatformState.getCurrent() == PlatformState.RUNNING && AppLayoutModel.get() != null) {
                 AppLayoutModel.get()
                         .showQueueEntry(
                                 new AppLayoutModel.QueueEntry(
@@ -36,6 +30,14 @@ public class GuiErrorHandler extends GuiErrorHandlerBase implements ErrorHandler
                                 Duration.ofSeconds(10),
                                 true);
             }
+            return;
+        }
+
+        if (!startupGui(throwable -> {
+            var second = ErrorEventFactory.fromThrowable(throwable).build();
+            log.handle(second);
+            ErrorAction.ignore().handle(second);
+        })) {
             return;
         }
 

@@ -72,7 +72,8 @@ public class GuiSavegameCampaignComp<T, I extends SavegameInfo<T>> extends Simpl
 
             var name = new TextField(campaign.getName());
             name.getStyleClass().add(CLASS_TEXT_FIELD);
-            name.setAccessibleText("Campaign name");
+            // The accessible text would replace the value of the text field
+            name.setAccessibleHelp("Campaign name");
             name.textProperty().bindBidirectional(campaign.nameProperty());
             top.getChildren().add(name);
             AppFontSizes.xxl(name);

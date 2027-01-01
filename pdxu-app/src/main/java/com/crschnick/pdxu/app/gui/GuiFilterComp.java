@@ -51,7 +51,8 @@ public class GuiFilterComp extends Comp<CompStructure<CustomTextField>> {
                                     : fi;
                         },
                         filter.focusedProperty()));
-        filter.setAccessibleText("Filter");
+        // The accessible text would replace the value of the text field
+        filter.setAccessibleHelp("Filter");
 
         filter.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (new KeyCodeCombination(KeyCode.ESCAPE).match(event)) {

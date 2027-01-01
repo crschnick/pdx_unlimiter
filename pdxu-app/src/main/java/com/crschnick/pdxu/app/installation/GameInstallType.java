@@ -12,6 +12,7 @@ import com.crschnick.pdxu.model.GameNamedVersion;
 import com.crschnick.pdxu.model.GameVersion;
 
 import org.apache.commons.io.FilenameUtils;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -63,6 +64,11 @@ public interface GameInstallType {
         }
 
         public Path getSteamSpecificFile(Path p) {
+            // Beta installs don't have the EmptySteamDepot but a steam_appid.txt
+            var appIdFile = p.resolve("steam_appid.txt");
+            if (Files.exists(appIdFile)) {
+                return appIdFile;
+            }
             return p.resolve("EmptySteamDepot");
         }
 
@@ -675,14 +681,7 @@ public interface GameInstallType {
 
         @Override
         public Optional<GameLanguage> determineLanguage(Path dir, Path userDir) throws Exception {
-            var sf = userDir.resolve("pdx_settings.json");
-            if (!Files.exists(sf)) {
-                return Optional.empty();
-            }
-
-            var node = JacksonMapper.getDefault().readTree(sf.toFile());
-            var id = Optional.ofNullable(node.get("System")).flatMap(n -> Optional.ofNullable(n.get("language")));
-            return id.flatMap(l -> Optional.ofNullable(GameLanguage.byId(l.asString())));
+            return determineLanguageFromJsonSettings(userDir);
         }
 
         public Path getSteamSpecificFile(Path p) {
@@ -783,31 +782,7 @@ public interface GameInstallType {
         }
 
         public List<GameMod> loadMods(GameInstallation installation) throws IOException {
-            var modPaths = new ArrayList<Path>();
-
-            var workshop = installation.getDist().getWorkshopDir();
-            if (workshop.isPresent() && Files.isDirectory(workshop.get())) {
-                try (var list = Files.list(workshop.get())) {
-                    modPaths.addAll(list.toList());
-                }
-            }
-
-            var userDirMods = installation.getUserDir().resolve("mod");
-            if (Files.isDirectory(userDirMods)) {
-                try (var list = Files.list(userDirMods)) {
-                    modPaths.addAll(list.toList());
-                }
-            }
-
-            var mods = new ArrayList<GameMod>();
-            modPaths.forEach(f -> {
-                GameMod.fromVictoria3Directory(f).ifPresent(m -> {
-                    mods.add(m);
-                    TrackEvent.debug("Found mod " + m.getName().orElse("?") + " at "
-                            + m.getContentPath().orElse(null) + ".");
-                });
-            });
-            return mods;
+            return loadMetadataMods(installation);
         }
 
         public String getDlcLauncherId(GameInstallation installation, GameDlc dlc) {
@@ -957,14 +932,7 @@ public interface GameInstallType {
 
         @Override
         public Optional<GameLanguage> determineLanguage(Path dir, Path userDir) throws Exception {
-            var sf = userDir.resolve("pdx_settings.json");
-            if (!Files.exists(sf)) {
-                return Optional.empty();
-            }
-
-            var node = JacksonMapper.getDefault().readTree(sf.toFile());
-            var id = Optional.ofNullable(node.get("System")).flatMap(n -> Optional.ofNullable(n.get("language")));
-            return id.flatMap(l -> Optional.ofNullable(GameLanguage.byId(l.asString())));
+            return determineLanguageFromJsonSettings(userDir);
         }
 
         public Path getSteamSpecificFile(Path p) {
@@ -999,25 +967,78 @@ public interface GameInstallType {
         }
 
         public List<String> getEnabledMods(Path dir, Path userDir) throws Exception {
-            return List.of();
+            return Eu5Playsets.getEnabledMods(userDir);
         }
 
         public List<String> getDisabledDlcs(Path dir, Path userDir) throws Exception {
-            return List.of();
+            return Eu5Playsets.getDisabledDlcs(userDir);
         }
 
         public void writeModAndDlcLoadFile(GameInstallation installation, List<GameMod> mods, List<GameDlc> dlcs)
-                throws Exception {}
+                throws Exception {
+            Eu5Playsets.activate(installation, mods, dlcs);
+        }
 
         public List<GameMod> loadMods(GameInstallation installation) throws IOException {
-            return List.of();
+            return loadMetadataMods(installation);
+        }
+
+        @Override
+        public String getModLauncherId(GameInstallation installation, GameMod mod) {
+            var dir = mod.getModFile().getParent().getParent();
+            return Eu5Playsets.getModId(dir.toString());
         }
 
         public String getDlcLauncherId(GameInstallation installation, GameDlc dlc) {
-            return FilenameUtils.getBaseName(
-                    dlc.getInfoFilePath().getParent().getFileName().toString());
+            // The directory name has a different case than the name used in playsets
+            return dlc.getName();
         }
     };
+
+    private static Optional<GameLanguage> determineLanguageFromJsonSettings(Path userDir) {
+        var sf = userDir.resolve("pdx_settings.json");
+        if (!Files.exists(sf)) {
+            return Optional.empty();
+        }
+
+        try {
+            var node = JacksonMapper.getDefault().readTree(sf.toFile());
+            var id = Optional.ofNullable(node.get("System")).flatMap(n -> Optional.ofNullable(n.get("language")));
+            return id.flatMap(l -> Optional.ofNullable(GameLanguage.byId(l.asString())));
+        } catch (JacksonException e) {
+            // A broken settings file should not prevent the installation from being loaded
+            ErrorEventFactory.fromThrowable(e).expected().omit().handle();
+            return Optional.empty();
+        }
+    }
+
+    private static List<GameMod> loadMetadataMods(GameInstallation installation) throws IOException {
+        var modPaths = new ArrayList<Path>();
+
+        var workshop = installation.getDist().getWorkshopDir();
+        if (workshop.isPresent() && Files.isDirectory(workshop.get())) {
+            try (var list = Files.list(workshop.get())) {
+                modPaths.addAll(list.toList());
+            }
+        }
+
+        var userDirMods = installation.getUserDir().resolve("mod");
+        if (Files.isDirectory(userDirMods)) {
+            try (var list = Files.list(userDirMods)) {
+                modPaths.addAll(list.toList());
+            }
+        }
+
+        var mods = new ArrayList<GameMod>();
+        modPaths.forEach(f -> {
+            GameMod.fromVictoria3Directory(f).ifPresent(m -> {
+                mods.add(m);
+                TrackEvent.debug("Found mod " + m.getName().orElse("?") + " at "
+                        + m.getContentPath().orElse(null) + ".");
+            });
+        });
+        return mods;
+    }
 
     /**
      * The game-specific images that can be used as a background. They don't have to exist.

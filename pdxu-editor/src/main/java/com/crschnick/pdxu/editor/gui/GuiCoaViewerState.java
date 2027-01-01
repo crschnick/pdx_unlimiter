@@ -183,6 +183,7 @@ public abstract class GuiCoaViewerState<T extends GuiCoaDisplayType> {
             e.consume();
         });
         refresh.setGraphic(new FontIcon("mdi-export"));
+        refresh.setAccessibleText("Export");
         box.getChildren().add(refresh);
     }
 

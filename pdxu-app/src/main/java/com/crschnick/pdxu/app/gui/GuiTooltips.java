@@ -1,6 +1,7 @@
 package com.crschnick.pdxu.app.gui;
 
 import com.crschnick.pdxu.app.comp.base.TooltipHelper;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -20,6 +21,10 @@ public class GuiTooltips {
             tt.setShowDelay(Duration.millis(350));
             tt.setShowDuration(Duration.INDEFINITE);
             Tooltip.install(node, tt);
+            // Tooltips are not announced by screen readers
+            if (AccessibilityHelper.isIconButton(node) && node.getAccessibleText() == null) {
+                node.setAccessibleText(text);
+            }
         });
     }
 }

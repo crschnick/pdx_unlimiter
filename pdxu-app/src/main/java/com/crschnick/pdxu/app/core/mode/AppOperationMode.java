@@ -33,7 +33,10 @@ public abstract class AppOperationMode {
     @Getter
     private static volatile boolean inShutdownHook;
 
-    private static AppOperationMode CURRENT = null;
+    @Setter
+    private static volatile boolean inSystemShutdown;
+
+    private static volatile AppOperationMode CURRENT = null;
 
     public static AppOperationMode map(AppOperationModeSelection mode) {
         return switch (mode) {
@@ -49,8 +52,12 @@ public abstract class AppOperationMode {
         // e.g. when handling WM_ENDSESSION on Windows, so the running shutdown must not wait for it
         inShutdownHook = true;
 
-        // If we used System.exit(), we don't want to do this
         if (AppOperationMode.isInShutdown()) {
+            // The JVM halts once the shutdown hook returns. This is intended for a SIGTERM,
+            // but on a system shutdown the running teardown has to finish first
+            for (var i = 0; i < 250 && inSystemShutdown && CURRENT != null; i++) {
+                ThreadHelper.sleep(100);
+            }
             return;
         }
 
@@ -230,17 +237,19 @@ public abstract class AppOperationMode {
                 CURRENT.onSwitchFrom();
             }
 
+            var previous = CURRENT;
             BACKGROUND.onSwitchTo();
-            if (CURRENT != GUI
+            newMode.onSwitchTo();
+            CURRENT = newMode;
+
+            // A startup dialog can show the window before the mode is set, so this has to be checked afterwards
+            // When coming from the GUI mode, the window is hidden asynchronously and might still be showing
+            if (previous != GUI
                     && newMode != GUI
                     && AppMainWindow.get() != null
                     && AppMainWindow.get().getStage().isShowing()) {
-                GUI.onSwitchTo();
-                newMode = GUI;
-            } else {
-                newMode.onSwitchTo();
+                set(GUI);
             }
-            CURRENT = newMode;
         } catch (Throwable ex) {
             ErrorEventFactory.fromThrowable(ex).terminal(true).build().handle();
         }

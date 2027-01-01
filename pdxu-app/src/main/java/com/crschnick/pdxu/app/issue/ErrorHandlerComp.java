@@ -66,6 +66,10 @@ public class ErrorHandlerComp extends SimpleComp {
                 }
             });
         });
+        b.apply(struc -> {
+            struc.get().setAccessibleText(a.getName());
+            struc.get().setAccessibleHelp(a.getDescription());
+        });
         b.disable(busy);
         b.maxWidth(2000);
         return b.createRegion();

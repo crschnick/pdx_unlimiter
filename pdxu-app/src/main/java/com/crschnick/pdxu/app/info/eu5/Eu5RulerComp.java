@@ -111,12 +111,15 @@ public class Eu5RulerComp extends SavegameInfoComp {
                     .map(Node::getDouble)
                     .orElse(0.0);
 
-            var nameNode = rulerNode.getNodeForKey("first_name");
-            var name = nameNode.isArray()
-                    ? nameNode.getNodeForKeyIfExistent("custom_name")
-                            .orElse(nameNode.getNodeForKey("name"))
-                            .getString()
-                    : nameNode.getString();
+            var name = rulerNode
+                    .getNodeForKeyIfExistent("first_name")
+                    .flatMap(nameNode -> nameNode.isArray()
+                            ? nameNode.getNodeForKeyIfExistent("custom_name")
+                                    .or(() -> nameNode.getNodeForKeyIfExistent("name"))
+                            : Optional.of(nameNode))
+                    .filter(Node::isValue)
+                    .map(Node::getString)
+                    .orElse("?");
             var nickname = rulerNode
                     .getNodeForKeyIfExistent("nickname")
                     .map(Node::getString)

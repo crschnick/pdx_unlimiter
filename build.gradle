@@ -123,7 +123,10 @@ def getJvmArgs() {
                    '-XX:GCTimeRatio=9',
                    // The default makes GC pauses longer for some reason
                    // on older Windows systems
-                   '-XX:G1HeapRegionSize=4m'
+                   '-XX:G1HeapRegionSize=4m',
+                   // Since JDK 26, the free ratios are only applied after a full or periodic GC.
+                   // Without this, the heap stays expanded when idle
+                   '-XX:G1PeriodicGCInterval=300000'
     ]
 
     // Fix platform theme detection on macOS

@@ -83,6 +83,7 @@ public class AppWindowsShutdown {
             if (nCode >= 0 && hookProcStruct.hwnd.equals(hwnd)) {
                 if (hookProcStruct.message.longValue() == WM_QUERYENDSESSION) {
                     TrackEvent.info("Received window shutdown callback WM_QUERYENDSESSION");
+                    AppOperationMode.setInSystemShutdown(true);
 
                     // We don't always receive an exit signal with a queryendsession, e.g. in case an .msi wants to shut
                     // it down

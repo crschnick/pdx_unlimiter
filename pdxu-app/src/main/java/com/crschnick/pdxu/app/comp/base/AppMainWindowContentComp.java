@@ -6,6 +6,7 @@ import com.crschnick.pdxu.app.core.*;
 import com.crschnick.pdxu.app.core.window.AppDialog;
 import com.crschnick.pdxu.app.core.window.AppMainWindow;
 import com.crschnick.pdxu.app.issue.TrackEvent;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 import com.crschnick.pdxu.app.platform.BindingsHelper;
 import com.crschnick.pdxu.app.platform.Listeners;
 import com.crschnick.pdxu.app.platform.ColorHelper;
@@ -74,7 +75,7 @@ public class AppMainWindowContentComp extends SimpleComp {
                 }
             };
 
-            var animate = AppPrefs.get() == null || !AppPrefs.get().performanceMode().get();
+            var animate = !AccessibilityHelper.isReducedMotion();
             if (animate) {
                 loadingIcon.setEffect(shadow);
                 loadingAnimation.start();

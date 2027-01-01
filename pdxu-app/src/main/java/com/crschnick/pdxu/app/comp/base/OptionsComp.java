@@ -3,6 +3,7 @@ package com.crschnick.pdxu.app.comp.base;
 import com.crschnick.pdxu.app.comp.Comp;
 import com.crschnick.pdxu.app.comp.CompStructure;
 import com.crschnick.pdxu.app.comp.SimpleCompStructure;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 import com.crschnick.pdxu.app.platform.BindingsHelper;
 
 import javafx.application.Platform;
@@ -12,6 +13,8 @@ import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 
@@ -82,8 +85,7 @@ public class OptionsComp extends Comp<CompStructure<VBox>> {
                 line.getChildren().add(new Spacer(2, Orientation.VERTICAL));
                 VBox.setMargin(description, new Insets(0, 0, 0, 1));
 
-                compRegion.accessibleTextProperty().bind(name.textProperty());
-                compRegion.accessibleHelpProperty().bind(entry.description());
+                linkLabel(name, entry.description(), compRegion);
                 line.getChildren().add(compRegion);
                 compRegion.getStyleClass().add("options-content");
 
@@ -107,7 +109,7 @@ public class OptionsComp extends Comp<CompStructure<VBox>> {
                 line.getChildren().add(name);
 
                 if (compRegion != null) {
-                    compRegion.accessibleTextProperty().bind(name.textProperty());
+                    linkLabel(name, null, compRegion);
                     line.getChildren().add(compRegion);
                     HBox.setHgrow(compRegion, Priority.ALWAYS);
                 }
@@ -175,6 +177,30 @@ public class OptionsComp extends Comp<CompStructure<VBox>> {
         });
 
         return new SimpleCompStructure<>(pane);
+    }
+
+    // The label only has to be focusable by itself if there is no reachable input that is announced with it
+    private static void linkLabel(Label name, ObservableValue<String> description, Region compRegion) {
+        name.setAccessibleRole(AccessibleRole.TEXT);
+        if (description != null) {
+            name.accessibleTextProperty()
+                    .bind(Bindings.createStringBinding(
+                            () -> name.getText() + "\n\n" + description.getValue(), name.textProperty(), description));
+        }
+
+        var focusable = Platform.accessibilityActiveProperty().and(compRegion.visibleProperty());
+        var input = AccessibilityHelper.findInput(compRegion);
+        // The input of a nested option is already named by its own label
+        if (input != null && input.queryAccessibleAttribute(AccessibleAttribute.LABELED_BY) == null) {
+            // Don't use the accessible text for this, as it replaces the value of text fields and combo boxes
+            name.setLabelFor(input);
+            if (description != null && !input.accessibleHelpProperty().isBound()) {
+                input.accessibleHelpProperty().bind(description);
+            }
+            focusable = focusable.and(
+                    input.disabledProperty().or(input.focusTraversableProperty().not()));
+        }
+        name.focusTraversableProperty().bind(focusable);
     }
 
     public record Entry(String key, ObservableValue<String> description, ObservableValue<String> name, Comp<?> comp) {}

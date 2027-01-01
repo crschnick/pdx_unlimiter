@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class GameFileContext {
 
     private static final Map<SavegameType, Game> TYPE_MAP = Map.of(
-            SavegameType.EU5, Game.EU4,
+            SavegameType.EU5, Game.EU5,
             SavegameType.EU4, Game.EU4,
             SavegameType.CK3, Game.CK3,
             SavegameType.HOI4, Game.HOI4,

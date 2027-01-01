@@ -73,6 +73,7 @@ public class GuiCoaViewer<T extends GuiCoaDisplayType> {
             e.consume();
         });
         coaHelp.setGraphic(new FontIcon("mdi-help-circle-outline"));
+        coaHelp.setAccessibleText("Help");
         topBar.getChildren().add(coaHelp);
 
         Button refresh = new Button();
@@ -81,6 +82,7 @@ public class GuiCoaViewer<T extends GuiCoaDisplayType> {
             e.consume();
         });
         refresh.setGraphic(new FontIcon("mdi-refresh"));
+        refresh.setAccessibleText("Refresh");
         topBar.getChildren().add(refresh);
 
         var spacer = new Region();

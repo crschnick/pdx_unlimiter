@@ -110,7 +110,8 @@ public class GuiSavegameEntryComp<T, I extends SavegameInfo<T>> extends SimpleCo
             name.getStyleClass().add(CLASS_TEXT_FIELD);
             name.setAlignment(Pos.CENTER);
             name.setText(e.getName().equals(dateString) ? "" : e.getName());
-            name.setAccessibleText("Custom savegame name");
+            // The accessible text would replace the value of the text field
+            name.setAccessibleHelp("Custom savegame name");
             topBar.setCenter(name);
             BorderPane.setMargin(name, new Insets(3, 10, 3, 10));
 

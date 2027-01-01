@@ -50,6 +50,8 @@ public class ToggleSwitchComp extends Comp<CompStructure<ToggleSwitch>> {
             Listeners.subscribeWithScene(s, name, value -> {
                 PlatformThread.runLaterIfNeeded(() -> {
                     s.setText(value);
+                    // The skin does not report the text by itself
+                    s.setAccessibleText(value);
                 });
             });
         }

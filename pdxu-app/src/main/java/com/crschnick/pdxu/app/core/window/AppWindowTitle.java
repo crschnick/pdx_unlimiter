@@ -19,15 +19,20 @@ public class AppWindowTitle {
     public static void init() {
         var l = AppI18n.activeLanguage();
         l.subscribe(ignored -> {
-            title.setValue(createTitle());
+            update();
         });
 
         if (AppDistributionType.get() != AppDistributionType.UNKNOWN) {
             var u = AppDistributionType.get().getUpdateHandler().getLastUpdateCheckResult();
             u.subscribe(ignored -> {
-                title.setValue(createTitle());
+                update();
             });
         }
+    }
+
+    // Synchronized so that a concurrent update can't overwrite the title with an outdated one
+    private static synchronized void update() {
+        title.setValue(createTitle());
     }
 
     private static String createTitle() {

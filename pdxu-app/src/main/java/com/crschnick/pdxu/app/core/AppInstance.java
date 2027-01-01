@@ -59,6 +59,11 @@ public class AppInstance {
         // there might be another instance running, for example
         // starting up
         if (!AppDataLock.hasLock()) {
+            // An instance in shutdown releases the lock shortly after its beacon is stopped
+            ThreadHelper.sleep(1000);
+            AppDataLock.init();
+        }
+        if (!AppDataLock.hasLock()) {
             TrackEvent.info("Data directory " + AppProperties.get().getDataDir().toString()
                     + " is already locked. Is another instance running?");
             AppOperationMode.halt(1);

@@ -3,6 +3,7 @@ package com.crschnick.pdxu.app.core;
 import com.crschnick.pdxu.app.core.window.AppMainWindow;
 import com.crschnick.pdxu.app.issue.ErrorEventFactory;
 import com.crschnick.pdxu.app.issue.TrackEvent;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 import com.crschnick.pdxu.app.platform.ColorHelper;
 import com.crschnick.pdxu.app.platform.Listeners;
 import com.crschnick.pdxu.app.platform.PlatformThread;
@@ -243,8 +244,8 @@ public class AppTheme {
 
             TrackEvent.debug("Setting theme " + newTheme.getId() + " for scene");
 
-            // Don't animate transition in performance mode
-            if (AppPrefs.get() == null || AppPrefs.get().performanceMode().get()) {
+            // Don't animate transition in performance mode or with reduced motion
+            if (AppPrefs.get() == null || AccessibilityHelper.isReducedMotion()) {
                 newTheme.apply();
                 return;
             }

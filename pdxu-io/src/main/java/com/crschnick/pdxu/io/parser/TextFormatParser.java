@@ -257,6 +257,9 @@ public final class TextFormatParser {
                 if (tt[index] != TextFormatTokenizer.CLOSE_GROUP) {
                     skipOverNextNode(name, strict);
                 }
+
+                // There can be multiple missing keys in a row
+                continue;
             }
 
             if (tt[index] == TextFormatTokenizer.CLOSE_GROUP) {

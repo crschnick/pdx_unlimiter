@@ -75,6 +75,7 @@ public class PathChoiceComp extends SimpleComp {
                 }
             }
         });
+        browseButton.tooltipKey("browseDist");
 
         var hbox = new InputGroupComp(List.of(fileNameComp, browseButton));
         hbox.setHeightReference(fileNameComp);

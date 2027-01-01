@@ -146,14 +146,14 @@ public class AppI18n {
         }
 
         if (currentLanguage.getValue() != null) {
-            var localisedString = currentLanguage.getValue().getLocalised(key, vars);
+            var localisedString = currentLanguage.getValue().getLocalised(english, key, vars);
             if (localisedString.isPresent()) {
                 return localisedString.get();
             }
         }
 
         if (english != null) {
-            var localisedString = english.getLocalised(key, vars);
+            var localisedString = english.getLocalised(english, key, vars);
             if (localisedString.isPresent()) {
                 return localisedString.get();
             }

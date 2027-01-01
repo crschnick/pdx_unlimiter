@@ -401,7 +401,8 @@ public class GuiEditor {
         {
             TextField filter = new TextField();
             {
-                filter.setAccessibleText("Filter");
+                // The accessible text would replace the value of the text field
+                filter.setAccessibleHelp("Filter");
                 filter.focusedProperty().addListener((c, o, n) -> {
                     if (n) {
                         Platform.runLater(filter::selectAll);

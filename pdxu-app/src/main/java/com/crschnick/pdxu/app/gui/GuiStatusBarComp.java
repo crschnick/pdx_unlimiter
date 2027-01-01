@@ -97,6 +97,7 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
             Button help = new Button();
             help.setGraphic(new FontIcon("mdi-help-circle-outline"));
             help.getStyleClass().add("help-button");
+            help.setAccessibleText("Help");
             help.setOnAction(event -> {
                 Hyperlinks.open(Hyperlinks.SAVESCUM_GUIDE);
                 event.consume();
@@ -208,6 +209,7 @@ public class GuiStatusBarComp<T, I extends SavegameInfo<T>> extends SimpleComp {
                 Button help = new Button();
                 help.setGraphic(new FontIcon("mdi-help-circle-outline"));
                 help.getStyleClass().add("help-button");
+                help.setAccessibleText("Help");
                 help.setOnAction(event -> {
                     Hyperlinks.open(Hyperlinks.LAUNCH_GUIDE);
                     event.consume();

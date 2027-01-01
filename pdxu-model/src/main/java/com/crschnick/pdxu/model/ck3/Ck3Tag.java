@@ -58,7 +58,7 @@ public class Ck3Tag {
     }
 
     public static Map<Long, Node> createCoaMap(Node root) {
-        var node = root.getNodeForKey("coat_of_arms").getNodeForKey("coat_of_arms_manager_database");
+        var node = root.getNodeForKeys("coat_of_arms", "coat_of_arms_manager_database");
 
         Map<Long, Node> map = new HashMap<>();
         if (node == null) {

@@ -2,6 +2,7 @@ package com.crschnick.pdxu.app.comp;
 
 import com.crschnick.pdxu.app.comp.base.TooltipHelper;
 import com.crschnick.pdxu.app.core.AppI18n;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 import com.crschnick.pdxu.app.platform.BindingsHelper;
 import com.crschnick.pdxu.app.platform.Listeners;
 import com.crschnick.pdxu.app.platform.PlatformThread;
@@ -168,23 +169,25 @@ public abstract class Comp<S extends CompStructure<?>> {
     }
 
     public Comp<S> tooltip(ObservableValue<String> text) {
-        return apply(struc -> {
-            var tt = TooltipHelper.create(text, null);
-            Tooltip.install(struc.get(), tt);
-        });
+        return tooltip(text, null);
     }
 
     public Comp<S> tooltipKey(String key) {
-        return apply(struc -> {
-            var tt = TooltipHelper.create(AppI18n.observable(key), null);
-            Tooltip.install(struc.get(), tt);
-        });
+        return tooltip(AppI18n.observable(key), null);
     }
 
     public Comp<S> tooltipKey(String key, KeyCombination shortcut) {
+        return tooltip(AppI18n.observable(key), shortcut);
+    }
+
+    private Comp<S> tooltip(ObservableValue<String> text, KeyCombination shortcut) {
         return apply(struc -> {
-            var tt = TooltipHelper.create(AppI18n.observable(key), shortcut);
-            Tooltip.install(struc.get(), tt);
+            var region = struc.get();
+            Tooltip.install(region, TooltipHelper.create(text, shortcut));
+            // Tooltips are not announced by screen readers
+            if (AccessibilityHelper.isIconButton(region)) {
+                region.accessibleTextProperty().bind(text);
+            }
         });
     }
 

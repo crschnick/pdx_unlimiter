@@ -44,6 +44,7 @@ public class GuiSavegameIO {
         Button b = new Button();
         b.minHeightProperty().bind(textArea.heightProperty());
         b.setGraphic(new FontIcon("mdi-magnify"));
+        b.setAccessibleText("Browse");
         b.getStyleClass().add(GuiStyle.CLASS_BROWSE);
         b.setOnMouseClicked((m) -> {
             DirectoryChooser directoryChooser = new DirectoryChooser();

@@ -225,7 +225,9 @@ public abstract class AppSystemInfo {
                 // Replace 8.3 filename
                 return (downloads = Path.of(r).toRealPath());
             } catch (Throwable e) {
-                ErrorEventFactory.fromThrowable(e).handle();
+                if (!(e instanceof Win32Exception)) {
+                    ErrorEventFactory.fromThrowable(e).handle();
+                }
                 var fallback = getUserHome().resolve("Downloads");
                 return (downloads = fallback);
             }
@@ -241,9 +243,12 @@ public abstract class AppSystemInfo {
                 // Replace 8.3 filename
                 return (documents = Path.of(r).toRealPath());
             } catch (Throwable e) {
-                ErrorEventFactory.fromThrowable(e).handle();
-                var fallback = getUserHome().resolve("Documents");
-                return (documents = fallback);
+                // Set this first as the error handling initializes the properties, which call this method again
+                documents = getUserHome().resolve("Documents");
+                if (!(e instanceof Win32Exception)) {
+                    ErrorEventFactory.fromThrowable(e).handle();
+                }
+                return documents;
             }
         }
 
@@ -258,7 +263,9 @@ public abstract class AppSystemInfo {
                 // Replace 8.3 filename
                 return (desktop = Path.of(r).toRealPath());
             } catch (Throwable e) {
-                ErrorEventFactory.fromThrowable(e).handle();
+                if (!(e instanceof Win32Exception)) {
+                    ErrorEventFactory.fromThrowable(e).handle();
+                }
                 var fallback = getUserHome().resolve("Desktop");
                 return (desktop = fallback);
             }

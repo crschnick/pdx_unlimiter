@@ -120,6 +120,12 @@ public class AppUnixSocketBeacon extends AppBeacon {
 
     protected void start() throws IOException {
         if (checkSocketExists()) {
+            if (!AppDataLock.hasLock()) {
+                // The socket file is kept on exit, so the other instance might be in shutdown and about to release the lock
+                ThreadHelper.sleep(1000);
+                AppDataLock.init();
+            }
+
             if (AppDataLock.hasLock()) {
                 if (Files.exists(getSocketAddress().getPath())) {
                     Files.delete(getSocketAddress().getPath());

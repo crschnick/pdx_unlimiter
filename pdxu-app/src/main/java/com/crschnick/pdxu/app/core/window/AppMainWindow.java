@@ -47,7 +47,7 @@ public class AppMainWindow {
     @Getter
     private static final Property<String> loadingText = new GlobalObjectProperty<>();
 
-    private static AppMainWindow INSTANCE;
+    private static volatile AppMainWindow INSTANCE;
 
     @Getter
     private final Stage stage;
@@ -75,9 +75,16 @@ public class AppMainWindow {
         PlatformThread.runLaterIfNeededBlocking(() -> {
             initEmpty(show);
         });
+
+        // Dialogs can show the window in any mode. This has to be async, as a running mode switch might wait for this thread
+        var mode = AppOperationMode.get();
+        if (show && mode != null && mode != AppOperationMode.GUI) {
+            AppOperationMode.switchToAsync(AppOperationMode.GUI);
+        }
     }
 
-    private static synchronized void initEmpty(boolean show) {
+    // Don't synchronize the methods below, as the platform thread would wait for a lock held by a thread that waits for it
+    private static void initEmpty(boolean show) {
         if (INSTANCE != null) {
             if (show) {
                 INSTANCE.show();
@@ -145,7 +152,7 @@ public class AppMainWindow {
         loadingText.setValue(key != null && AppI18n.get() != null ? AppI18n.get(key) : "...");
     }
 
-    public static synchronized void initContent() {
+    public static void initContent() {
         PlatformThread.runLaterIfNeededBlocking(() -> {
             try {
                 TrackEvent.info("Window content node creation started");
@@ -159,7 +166,7 @@ public class AppMainWindow {
         });
     }
 
-    public static synchronized void reset() {
+    public static void reset() {
         PlatformThread.runLaterIfNeededBlocking(() -> loadedContent.setValue(null));
         if (INSTANCE == null) {
             return;

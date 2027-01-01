@@ -372,7 +372,13 @@ public class TextFormatTokenizer {
                 throw ParseException.createFromOffset(name, "Encountered invalid =", i, bytes);
             }
 
-            if (arraySizes[arraySizeStack.peek()] > 0) {
+            // If the previous scalar is already the value of another key, this = has no key.
+            // The previous scalar is then still an element and must be counted
+            boolean isMissingKey = tokenCounter >= 2
+                    && (tokenTypes[tokenCounter - 1] == STRING_UNQUOTED
+                            || tokenTypes[tokenCounter - 1] == STRING_QUOTED)
+                    && tokenTypes[tokenCounter - 2] == EQUALS;
+            if (!isMissingKey && arraySizes[arraySizeStack.peek()] > 0) {
                 arraySizes[arraySizeStack.peek()]--;
             }
         } else if (controlToken == OPEN_GROUP) {

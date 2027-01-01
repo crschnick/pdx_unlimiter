@@ -104,18 +104,20 @@ public class AppI18nData {
         return name.endsWith(ending);
     }
 
-    Optional<String> getLocalised(String s, Object... vars) {
+    Optional<String> getLocalised(AppI18nData english, String s, Object... vars) {
         if (getTranslations().containsKey(s)) {
             var localisedString = getTranslations().get(s);
-            return Optional.ofNullable(getValue(localisedString, vars));
+            var englishString = english.getTranslations().getOrDefault(s, localisedString);
+            return Optional.ofNullable(getValue(englishString, localisedString, vars));
         }
         return Optional.empty();
     }
 
-    private String getValue(String s, Object... vars) {
+    private String getValue(String english, String s, Object... vars) {
         s = s.replace("\\n", "\n");
         if (vars.length > 0) {
-            var matcher = VAR_PATTERN.matcher(s);
+            // The values are passed in the order of the english string, translations can use a different one
+            var matcher = VAR_PATTERN.matcher(english);
             for (var v : vars) {
                 v = v != null ? v : "null";
                 if (matcher.find()) {

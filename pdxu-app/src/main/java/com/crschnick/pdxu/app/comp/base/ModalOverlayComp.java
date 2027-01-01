@@ -5,9 +5,9 @@ import com.crschnick.pdxu.app.comp.SimpleComp;
 import com.crschnick.pdxu.app.core.AppFontSizes;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.AppLogs;
+import com.crschnick.pdxu.app.platform.AccessibilityHelper;
 import com.crschnick.pdxu.app.platform.LabelGraphic;
 import com.crschnick.pdxu.app.platform.PlatformThread;
-import com.crschnick.pdxu.app.prefs.AppPrefs;
 import com.crschnick.pdxu.app.util.OsType;
 
 import javafx.application.Platform;
@@ -16,6 +16,7 @@ import javafx.beans.property.Property;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -153,8 +154,7 @@ public class ModalOverlayComp extends SimpleComp {
     }
 
     private void updateTransitions(ModalPane modal) {
-        var animate = OsType.ofLocal() != OsType.LINUX
-                && (AppPrefs.get() == null || !AppPrefs.get().performanceMode().get());
+        var animate = OsType.ofLocal() != OsType.LINUX && !AccessibilityHelper.isReducedMotion();
         // Replacing a factory drops the listeners of a running transition, so only do it on an actual change
         if (animate == (modal.getInTransitionFactory() != null)) {
             return;
@@ -247,6 +247,10 @@ public class ModalOverlayComp extends SimpleComp {
                 setRightAnchor(closeButton, 19d);
             }
         };
+        modalBox.setAccessibleRole(AccessibleRole.DIALOG);
+        if (newValue.getTitle() != null) {
+            modalBox.setAccessibleText(newValue.getTitle().getValue());
+        }
         modalBox.setOnClose(event -> {
             overlayContent.setValue(null);
             event.consume();

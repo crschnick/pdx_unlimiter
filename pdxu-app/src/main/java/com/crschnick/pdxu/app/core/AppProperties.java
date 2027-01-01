@@ -46,9 +46,17 @@ public class AppProperties {
     boolean nativeHookEnabled;
 
     public AppProperties(String[] args) {
+        image = AppProperties.class
+                .getProtectionDomain()
+                .getCodeSource()
+                .getLocation()
+                .getProtocol()
+                .equals("jrt");
+
         var appDir = Path.of(System.getProperty("user.dir")).resolve("pdxu-app");
         Path propsFile = appDir.resolve("dev.properties");
-        if (Files.exists(propsFile)) {
+        // A release can be started in any working directory
+        if (!image && Files.exists(propsFile)) {
             try (var in = Files.newInputStream(propsFile)) {
                 Properties props = new Properties();
                 props.load(in);
@@ -64,12 +72,6 @@ public class AppProperties {
         }
         var referenceDir = Files.exists(appDir) ? appDir : Path.of(System.getProperty("user.dir"));
 
-        image = AppProperties.class
-                .getProtectionDomain()
-                .getCodeSource()
-                .getLocation()
-                .getProtocol()
-                .equals("jrt");
         arguments = AppArguments.init(args);
         version = Optional.ofNullable(System.getProperty(AppNames.propertyName("version")))
                 .orElse("dev");
@@ -132,10 +134,12 @@ public class AppProperties {
                 })
                 .orElse(defaultDataDir);
 
+        AppCache.setBasePath(dataDir.resolve("cache"));
+        // The error dialog of the check calls init again, which would recurse without an instance
+        INSTANCE = this;
         // We require the user dir from here
         AppDirectoryPermissionsCheck.checkDirectory(dataDir);
         AppDirectoryPermissionsCheck.restrictToOwner(dataDir);
-        AppCache.setBasePath(dataDir.resolve("cache"));
         UUID id = AppCache.getNonNull("uuid", UUID.class, () -> null);
         if (id == null) {
             uuid = UUID.randomUUID();
