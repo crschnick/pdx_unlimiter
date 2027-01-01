@@ -15,9 +15,10 @@ import java.util.Set;
 
 public class ImperatorSavegameAdapter implements EditorSavegameAdapter {
 
+    // The date is not included as it is only stored once, i.e. changing it is not limited to the main menu
     private static final Set<String> META_KEYS = Set.of(
+            "save_game_version",
             "version",
-            "date",
             "ironman",
             "meta_player_name",
             "enabled_dlcs",
@@ -26,10 +27,20 @@ public class ImperatorSavegameAdapter implements EditorSavegameAdapter {
             "iron",
             "enabled_mods");
 
-    private static final List<GuiEditorNodeTagFactory> FACTORIES = List.of(new GuiEditorNodeTagFactory.InfoNodeTagFactory(
-            META_KEYS,
-            "This node is part of the meta data of this savegame that is shown in the main menu. "
-                    + "Editing it, excluding mods and DLCs, only changes the main menu display, not the actual data in-game."));
+    private static final List<GuiEditorNodeTagFactory> FACTORIES = List.of(
+            new GuiEditorNodeTagFactory.InfoNodeTagFactory(
+                    META_KEYS,
+                    "This node is part of the meta data of this savegame that is shown in the main menu. "
+                            + "Editing it, excluding mods and DLCs, only changes the main menu display, not the actual data in-game.") {
+
+                @Override
+                public boolean checkIfApplicable(EditorState state, EditorRealNode node) {
+                    // The metadata is not wrapped in its own node, and its keys are also used by unrelated nested nodes
+                    return node.getParent() instanceof EditorRealNode parent
+                            && parent.isRoot()
+                            && super.checkIfApplicable(state, node);
+                }
+            });
 
     private static final Map<String, List<String>> DATABASES = Map.ofEntries(
             Map.entry("country", List.of("country", "country_database")),

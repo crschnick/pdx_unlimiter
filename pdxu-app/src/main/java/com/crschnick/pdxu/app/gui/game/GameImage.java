@@ -17,13 +17,17 @@ import javafx.scene.layout.StackPane;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public class GameImage {
 
-    private static final Map<Image, Rectangle2D> VIEWPORTS = new HashMap<>();
+    private static final Map<Image, Rectangle2D> VIEWPORTS = Collections.synchronizedMap(new HashMap<>());
+    private static final Set<Game> LOADED_GAMES = new HashSet<>();
     public static Image CK3_ICON_IRONMAN;
     public static Image CK3_ICON_ACHIEVEMENT_ELIGIBLE;
     public static Image CK3_ICON_ACHIEVEMENT_INELIGIBLE;
@@ -236,7 +240,16 @@ public class GameImage {
     public static Image VIC3_ICON_RANK_3;
     public static Image VIC3_ICON_RANK_4;
 
-    public static void loadGameImages(Game g) {
+    /**
+     * Loads the images of a game if that has not been done yet, e.g. when importing savegames without an open window.
+     */
+    public static synchronized void ensureGameImagesLoaded(Game g) {
+        if (!LOADED_GAMES.contains(g)) {
+            loadGameImages(g);
+        }
+    }
+
+    public static synchronized void loadGameImages(Game g) {
         Map<Game, Runnable> loadFuncs = Map.of(
                 Game.EU5, GameImage::loadEu5mages,
                 Game.EU4, GameImage::loadEu4Images,
@@ -250,6 +263,7 @@ public class GameImage {
 
         if (g != null) {
             loadFuncs.get(g).run();
+            LOADED_GAMES.add(g);
         }
     }
 

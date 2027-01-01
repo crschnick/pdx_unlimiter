@@ -23,10 +23,13 @@ import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.crschnick.pdxu.app.util.ColorHelper.fromGameColor;
 
@@ -85,14 +88,17 @@ public class ImperatorCoatOfArmsCache extends GameCacheManager.Cache {
     public static Optional<Image> tagFlag(SavegameInfo<ImperatorTag> info, ImperatorTag tag) {
         var context = GameFileContext.fromData(info.getData());
         var allNode = getCoatOfArmsNode(context);
+        // Mods can redefine existing flags in additional files, in which case the last definition is used
         var flagNode = Optional.ofNullable(tag.getFlag())
-                .flatMap(allNode::getNodeForKeyIfExistent)
+                .map(allNode::getNodesForKey)
+                .filter(found -> !found.isEmpty())
+                .map(List::getLast)
                 .filter(Node::isArray)
                 .map(Node::getArrayNode);
 
         // Flags of countries that are formed during the game are generated randomly from templates.
         // As these can't be reproduced, show a simple flag in the country colors instead.
-        var key = flagNode.isPresent() ? tag.getFlag() : "#" + tag.getId();
+        var key = flagNode.isPresent() ? tag.getFlag() : getColorFlagKey(tag);
         var cache = GameCacheManager.getInstance().get(ImperatorCoatOfArmsCache.class);
         var cachedImg = cache.flags.get(key);
         if (cachedImg != null) {
@@ -113,6 +119,15 @@ public class ImperatorCoatOfArmsCache extends GameCacheManager.Cache {
             ErrorEventFactory.fromThrowable(ex).handle();
             return Optional.empty();
         }
+    }
+
+    private static String getColorFlagKey(ImperatorTag tag) {
+        // Country ids are not unique across campaigns, so identify the flag by what is actually rendered
+        return "#"
+                + Stream.ofNullable(tag.getColors())
+                        .flatMap(List::stream)
+                        .map(c -> c.getType().getId() + " " + String.join(" ", c.getValues()))
+                        .collect(Collectors.joining(","));
     }
 
     private static Optional<ArrayNode> createColorFlagNode(ImperatorTag tag) {

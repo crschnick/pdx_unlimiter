@@ -449,7 +449,9 @@ public interface GameInstallType {
 
         @Override
         public List<String> getLaunchArguments() {
-            return List.of("-gdpr-compliant", "--continuelastsave");
+            // Imperator 2.0.5 frequently crashes with --continuelastsave if the Paradox account login finishes while the
+            // savegame is loading. The session arguments from PdxLauncherSession make it log in before that.
+            return List.of("-gdpr-compliant");
         }
 
         @Override
@@ -466,6 +468,19 @@ public interface GameInstallType {
         @Override
         public Path getDlcPath(Path p) {
             return p.resolve("game").resolve("dlc");
+        }
+
+        @Override
+        public Optional<GameLanguage> determineLanguage(Path dir, Path userDir) throws Exception {
+            var sf = userDir.resolve("pdx_settings.txt");
+            if (!Files.exists(sf)) {
+                return Optional.empty();
+            }
+
+            var node = TextFormatParser.text().parse(sf);
+            var langId = node.getNodeForKeysIfExistent("\"System\"", "\"language\"", "value")
+                    .map(Node::getString);
+            return langId.flatMap(l -> Optional.ofNullable(GameLanguage.byId(l)));
         }
 
         @Override
@@ -1458,10 +1473,7 @@ public interface GameInstallType {
             };
             n.putArray("disabled_dlcs")
                     .addAll(dlcsToDisable.stream()
-                            .map(d -> FilenameUtils.separatorsToUnix(installation
-                                    .getInstallDir()
-                                    .relativize(d.getInfoFilePath())
-                                    .toString()))
+                            .map(d -> getDlcLauncherId(installation, d))
                             .map(JsonNodeFactory.instance::stringNode)
                             .toList());
             JacksonMapper.getDefault().writeValue(file.toFile(), n);

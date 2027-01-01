@@ -104,12 +104,8 @@ public abstract class CoatOfArmsRenderer {
 
         @Override
         protected Color mixEmblemColors(Color color1, Color color2, Color color3, int rgb) {
-            // Imperator emblem textures use the red channel for the main color and the green channel for details,
-            // whereas later games use the texture base for color1 and the red channel for color3
-            Color newColor = this.withAlpha(color3, 1);
-            newColor = this.overlayColors(newColor, this.withAlpha(color1, getRed(rgb) / 255.0));
-            newColor = this.overlayColors(newColor, this.withAlpha(color2, getGreen(rgb) / 255.0));
-            return newColor;
+            // In contrast to later games, the emblem shader ignores the red channel for colored emblems, i.e. color3 is not used
+            return this.overlayColors(this.withAlpha(color1, 1), this.withAlpha(color2, getGreen(rgb) / 255.0));
         }
 
         @Override

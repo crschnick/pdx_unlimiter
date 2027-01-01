@@ -550,6 +550,12 @@ public interface SavegameType {
             disableIronmanFlag(c.get(), "ironman");
             disableIronmanFlag(c.get(), "iron");
             disableIronmanFlag(c.get(), "game_configuration", "ironman");
+            // This is empty for normal savegames
+            c.get().getNodeForKeysIfExistent("game_configuration", "ironman_save_name").ifPresent(n -> {
+                if (n instanceof ValueNode v) {
+                    v.set(new ValueNode("", true));
+                }
+            });
             return c;
         }
     };

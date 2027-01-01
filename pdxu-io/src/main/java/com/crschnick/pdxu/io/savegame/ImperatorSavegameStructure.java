@@ -1,5 +1,6 @@
 package com.crschnick.pdxu.io.savegame;
 
+import com.crschnick.pdxu.io.node.ArrayNode;
 import com.crschnick.pdxu.io.node.NodeWriter;
 
 import java.io.IOException;
@@ -14,7 +15,12 @@ import java.util.Set;
  */
 public class ImperatorSavegameStructure extends ModernPlaintextSavegameStructure {
 
+    // The first entry of the actual gamestate in all known versions
+    private static final String GAMESTATE_START_KEY = "speed";
+
+    // Only used if the start of the gamestate can't be found
     private static final Set<String> META_KEYS = Set.of(
+            "save_game_version",
             "version",
             "date",
             "ironman",
@@ -23,7 +29,8 @@ public class ImperatorSavegameStructure extends ModernPlaintextSavegameStructure
             "started",
             "play_time",
             "iron",
-            "enabled_mods");
+            "enabled_mods",
+            "sync_ai_tasks");
 
     public ImperatorSavegameStructure() {
         super(SavegameType.IMPERATOR);
@@ -33,10 +40,7 @@ public class ImperatorSavegameStructure extends ModernPlaintextSavegameStructure
     public void write(Path out, SavegameContent content) throws IOException {
         var gamestate = content.get("gamestate");
 
-        int metaSize = 0;
-        while (metaSize < gamestate.size() && META_KEYS.contains(gamestate.getKeyAt(metaSize))) {
-            metaSize++;
-        }
+        int metaSize = getMetaSize(gamestate);
         var meta = gamestate.splice(0, metaSize);
         var rest = gamestate.splice(metaSize, gamestate.size() - metaSize);
 
@@ -48,5 +52,24 @@ public class ImperatorSavegameStructure extends ModernPlaintextSavegameStructure
             gsOut.write(metaBytes);
             NodeWriter.write(gsOut, StandardCharsets.UTF_8, rest, "\t", 0);
         }
+    }
+
+    private static int getMetaSize(ArrayNode gamestate) {
+        // The metadata entries differ between game versions, so don't rely on knowing all of them
+        for (int i = 0; i < gamestate.size(); i++) {
+            if (GAMESTATE_START_KEY.equals(gamestate.getKeyAt(i))) {
+                return i;
+            }
+        }
+
+        int metaSize = 0;
+        while (metaSize < gamestate.size()) {
+            var key = gamestate.getKeyAt(metaSize);
+            if (key == null || !META_KEYS.contains(key)) {
+                break;
+            }
+            metaSize++;
+        }
+        return metaSize;
     }
 }

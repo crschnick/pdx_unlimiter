@@ -217,6 +217,13 @@ public class RenderCommand implements Runnable {
                 .map(s -> GameInstallation.ALL
                         .get(Game.IMPERATOR)
                         .getModForSavegameId(s)
+                        .or(() -> {
+                            // Imperator save mods use mod/ugc_ names. Allow plain names as well
+                            return GameInstallation.ALL.get(Game.IMPERATOR).getMods().stream()
+                                    .filter(mod -> mod.getName().isPresent()
+                                            && mod.getName().get().equalsIgnoreCase(s))
+                                    .findFirst();
+                        })
                         .orElseThrow(() -> new IllegalArgumentException("Mod not found: " + s)))
                 .toList();
 
@@ -235,7 +242,7 @@ public class RenderCommand implements Runnable {
                     try {
                         System.out.println("Rendering " + s + " ...");
                         var coa = Vic3TagRenderer.parseCoatOfArms(node.getArrayNode(), all);
-                        var image = CoatOfArmsRenderer.IMPERATOR.renderImage(coa, context, (int) (1.5 * size), size);
+                        var image = CoatOfArmsRenderer.IMPERATOR.renderImage(coa, context, size, size);
                         consumer.accept(s, image);
                     } catch (Exception exception) {
                         System.err.println(String.format("Error for %s:", s));
