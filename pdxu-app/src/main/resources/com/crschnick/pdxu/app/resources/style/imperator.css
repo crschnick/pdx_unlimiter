@@ -1,0 +1,20 @@
+.imperator .ruler {
+    -fx-padding: 0;
+    -fx-spacing: 5;
+}
+
+.imperator .ruler-icon {
+    -fx-min-width: 1.5em;
+    -fx-min-height: 1.5em;
+    -fx-max-width: 1.5em;
+    -fx-max-height: 1.5em;
+}
+
+.imperator .power-icon {
+    -fx-min-width: 1.2em;
+    -fx-min-height: 1.2em;
+    -fx-pref-width: 1.2em;
+    -fx-pref-height: 1.2em;
+    -fx-max-width: 1.2em;
+    -fx-max-height: 1.2em;
+}

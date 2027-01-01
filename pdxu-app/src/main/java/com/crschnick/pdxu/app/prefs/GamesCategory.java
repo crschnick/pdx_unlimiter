@@ -55,7 +55,10 @@ public class GamesCategory extends AppPrefsCategory {
                         .addComp(gameChoice(Game.CK2, prefs.ck2Directory))
                         .name("vic2")
                         .description("installationDirectory")
-                        .addComp(gameChoice(Game.VIC2, prefs.vic2Directory)));
+                        .addComp(gameChoice(Game.VIC2, prefs.vic2Directory))
+                        .name("imperator")
+                        .description("installationDirectory")
+                        .addComp(gameChoice(Game.IMPERATOR, prefs.imperatorDirectory)));
         return builder.buildComp();
     }
 

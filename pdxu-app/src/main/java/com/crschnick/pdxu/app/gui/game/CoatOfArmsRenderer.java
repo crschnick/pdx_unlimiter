@@ -100,7 +100,38 @@ public abstract class CoatOfArmsRenderer {
         }
     }
 
+    public static class ImperatorRenderer extends CoatOfArmsRenderer {
+
+        @Override
+        protected Color mixEmblemColors(Color color1, Color color2, Color color3, int rgb) {
+            // In contrast to later games, the emblem shader ignores the red channel for colored emblems, i.e. color3 is not used
+            return this.overlayColors(this.withAlpha(color1, 1), this.withAlpha(color2, getGreen(rgb) / 255.0));
+        }
+
+        @Override
+        protected Map<String, Color> getPredefinedColors(GameFileContext context) {
+            return ImperatorCoatOfArmsCache.getPredefinedColors(context);
+        }
+
+        @Override
+        protected Color getMissingReplacementColor() {
+            return Color.TRANSPARENT;
+        }
+
+        @Override
+        protected Path getPatternsDir() {
+            return Path.of("gfx", "coat_of_arms", "patterns");
+        }
+
+        @Override
+        protected Path getEmblemDir(boolean textured) {
+            return Path.of("gfx", "coat_of_arms", (!textured ? "colored" : "textured") + "_emblems");
+        }
+    }
+
     public static final Vic3Renderer VIC3 = new Vic3Renderer();
+
+    public static final ImperatorRenderer IMPERATOR = new ImperatorRenderer();
 
     public static final Eu5Renderer EU5 = new Eu5Renderer();
 
@@ -116,6 +147,17 @@ public abstract class CoatOfArmsRenderer {
     protected abstract Path getPatternsDir();
 
     protected abstract Path getEmblemDir(boolean textured);
+
+    /**
+     * Combines the emblem colors based on the red and green channel of an emblem texture pixel.
+     * The blue channel is used for shading afterward.
+     */
+    protected Color mixEmblemColors(Color color1, Color color2, Color color3, int rgb) {
+        Color newColor = this.withAlpha(color1, 1);
+        newColor = this.overlayColors(newColor, this.withAlpha(color2, getGreen(rgb) / 255.0));
+        newColor = this.overlayColors(newColor, this.withAlpha(color3, getRed(rgb) / 255.0));
+        return newColor;
+    }
 
     public BufferedImage renderImage(CoatOfArms coa, GameFileContext ctx, int width, int height) {
         if (coa == null) {
@@ -139,13 +181,17 @@ public abstract class CoatOfArmsRenderer {
     }
 
     public void brighten(BufferedImage awtImage) {
+        brighten(awtImage, 1.8);
+    }
+
+    public void brighten(BufferedImage awtImage, double factor) {
         for (int x = 0; x < awtImage.getWidth(); x++) {
             for (int y = 0; y < awtImage.getHeight(); y++) {
                 int argb = awtImage.getRGB(x, y);
                 int color = (getAlpha(argb) << 24)
-                        + (Math.min((int) (1.8 * getRed(argb)), 255) << 16)
-                        + (Math.min((int) (1.8 * getGreen(argb)), 255) << 8)
-                        + (Math.min((int) (1.8 * getBlue(argb)), 255));
+                        + (Math.min((int) (factor * getRed(argb)), 255) << 16)
+                        + (Math.min((int) (factor * getGreen(argb)), 255) << 8)
+                        + (Math.min((int) (factor * getBlue(argb)), 255));
                 awtImage.setRGB(x, y, color);
             }
         }
@@ -309,9 +355,7 @@ public abstract class CoatOfArmsRenderer {
             Color eColor3 = evaluateColorDefinition(emblem.getColors()[2], ctx);
 
             customFilter = (Integer rgb) -> {
-                Color newColor = this.withAlpha(eColor1, 1);
-                newColor = this.overlayColors(newColor, this.withAlpha(eColor2, getGreen(rgb) / 255.0));
-                newColor = this.overlayColors(newColor, this.withAlpha(eColor3, getRed(rgb) / 255.0));
+                Color newColor = mixEmblemColors(eColor1, eColor2, eColor3, rgb);
                 int darkShadingA = 255 - Math.min(getBlue(rgb) * 2, 255);
                 newColor = this.overlayColors(newColor, Color.color(0, 0, 0, darkShadingA / 255.0));
                 int lightShadingA = Math.round(Math.max(Math.min((getBlue(rgb) - 127) * 2, 255), 0));

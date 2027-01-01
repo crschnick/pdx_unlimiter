@@ -79,8 +79,13 @@ public class ProtonNoLauncherDist extends GameDist {
 
     @Override
     public Path determineUserDir() throws IOException {
-        // Ugly fix for Vic2 using inconsistent directory names
-        var name = getGame() == Game.VIC2 ? "Victoria II" : getGame().getInstallationName();
+        // Ugly fix for games using inconsistent directory names
+        var name =
+                switch (getGame()) {
+                    case VIC2 -> "Victoria II";
+                    case IMPERATOR -> "Imperator";
+                    default -> getGame().getInstallationName();
+                };
         return SteamDist.getSteamAppsCompatDir(getGame())
                 .resolve("pfx")
                 .resolve("drive_c")

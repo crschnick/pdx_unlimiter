@@ -68,6 +68,11 @@
 						<Verb Id="open" Command="!(loc.OpenWith)" TargetFile="Executable" Argument="&quot;%1&quot;"/>
 					</Extension>
 				</ProgId>
+				<ProgId Id="ImperatorProgId" Description="!(loc.ImperatorDesc)" Icon="Executable">
+					<Extension Id="rome">
+						<Verb Id="open" Command="!(loc.OpenWith)" TargetFile="Executable" Argument="&quot;%1&quot;"/>
+					</Extension>
+				</ProgId>
 				
 				<RegistryValue Id="FileAssociationsKey" Root="HKMU" Key="SOFTWARE\$(var.DynamicProductName)" Name="FileAssociations" Value="1" Type="integer" KeyPath="yes" />
 			</Component>

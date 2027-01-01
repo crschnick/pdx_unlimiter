@@ -56,6 +56,12 @@ public final class AppPrefs {
     @Getter
     private final BooleanProperty requiresRestart = new GlobalBooleanProperty(false);
 
+    final Property<Path> imperatorDirectory = map(Mapping.builder()
+            .property(new SimpleObjectProperty<>())
+            .key("imperatorDirectory")
+            .valueClass(Path.class)
+            .requiresRestart(true)
+            .build());
     final Property<Path> eu5Directory = map(Mapping.builder()
             .property(new SimpleObjectProperty<>())
             .key("eu5Directory")
@@ -484,6 +490,7 @@ public final class AppPrefs {
         setInstallation(Game.STELLARIS, stellarisDirectory);
         setInstallation(Game.CK2, ck2Directory);
         setInstallation(Game.VIC2, vic2Directory);
+        setInstallation(Game.IMPERATOR, imperatorDirectory);
     }
 
     private void setInstallation(Game g, Property<Path> prop) {

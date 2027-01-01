@@ -3,6 +3,7 @@ package com.crschnick.pdxu.app.savegame;
 import com.crschnick.pdxu.app.core.AppI18n;
 import com.crschnick.pdxu.app.core.IntegrityManager;
 import com.crschnick.pdxu.app.gui.game.GameGuiFactory;
+import com.crschnick.pdxu.app.gui.game.GameImage;
 import com.crschnick.pdxu.app.info.SavegameInfo;
 import com.crschnick.pdxu.app.info.ck2.Ck2SavegameInfo;
 import com.crschnick.pdxu.app.info.ck3.Ck3SavegameInfo;
@@ -10,6 +11,7 @@ import com.crschnick.pdxu.app.info.eu4.Eu4SavegameInfo;
 import com.crschnick.pdxu.app.info.eu5.Eu5SavegameInfo;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4Names;
 import com.crschnick.pdxu.app.info.hoi4.Hoi4SavegameInfo;
+import com.crschnick.pdxu.app.info.imperator.ImperatorSavegameInfo;
 import com.crschnick.pdxu.app.info.stellaris.StellarisSavegameInfo;
 import com.crschnick.pdxu.app.info.vic2.Vic2SavegameInfo;
 import com.crschnick.pdxu.app.info.vic3.Vic3SavegameInfo;
@@ -203,6 +205,15 @@ public abstract class SavegameStorage<T, I extends SavegameInfo<T>> {
                 return info.getData().eu5().getName();
             }
         });
+        ALL.put(
+                Game.IMPERATOR,
+                new SavegameStorage<>(
+                        "imperator", GameDateType.EU4, SavegameType.IMPERATOR, ImperatorSavegameInfo.class) {
+                    @Override
+                    protected String getDefaultCampaignName(ImperatorSavegameInfo info) {
+                        return info.getData().imperator().getCountryName();
+                    }
+                });
 
         for (SavegameStorage<?, ?> s : ALL.values()) {
             try {
@@ -372,8 +383,10 @@ public abstract class SavegameStorage<T, I extends SavegameInfo<T>> {
                 sourceFileChecksum != null ? List.of(sourceFileChecksum) : List.of());
         if (this.getSavegameCampaign(campainUuid).isEmpty()) {
             TrackEvent.debug("Adding new campaign " + getDefaultCampaignName(info));
-            var img = GameGuiFactory.<T, I>get(ALL.inverseBidiMap().get(this))
-                    .tagImage(info, info.getData().getTag());
+            var game = ALL.inverseBidiMap().get(this);
+            // The gui might not have loaded the images for this game yet
+            GameImage.ensureGameImagesLoaded(game);
+            var img = GameGuiFactory.<T, I>get(game).tagImage(info, info.getData().getTag());
             SavegameCampaign<T, I> newCampaign = new SavegameCampaign<>(
                     Instant.now(),
                     defaultCampaignName != null ? defaultCampaignName : getDefaultCampaignName(info),

@@ -21,6 +21,7 @@ great community-made tools, and full support for the following games:
 * Stellaris
 * Crusader Kings II
 * Victoria II
+* Imperator: Rome
 
 ## Downloads
 
