@@ -16,7 +16,7 @@ tasks.register('createPkg', Exec) {
         def certName = System.getenv("MACOS_DEVELOPER_ID_INSTALLER_CERTIFICATE_NAME")
         if (certName != null && !certName.isEmpty()) {
             execOps.exec {
-                commandLine "$projectDir/pkg/notarize_pkg.sh", "${project.layout.buildDirectory.get()}/dist/pkg_target/pkg/${distName}-installer-macos-${arch}.pkg"
+                commandLine "$projectDir/tools/notarize_file.sh", "${project.layout.buildDirectory.get()}/dist/pkg_target/pkg/${distName}-installer-macos-${arch}.pkg"
             }
         }
 

@@ -12,14 +12,9 @@
 # for details, see https://www.debian.org/doc/debian-policy/ or
 # the debian-policy package
 
-case "$1" in configure)
+# The ospackage plugin only runs this for configure, the abort cases are never reached
+case "$1" in configure|abort-upgrade|abort-remove|abort-deconfigure)
     xdg-desktop-menu install --novendor __TARGET__/__PACKAGE__.desktop || true
-    mandb > /dev/null 2>&1 || true
-    ;;
-
-    abort-upgrade|abort-remove|abort-deconfigure)
-    xdg-desktop-menu uninstall __TARGET__/__PACKAGE__.desktop || true
-    killall __TARGET__/bin/__EXECUTABLE_NAME__ --signal SIGTERM 2>/dev/null || true
     mandb > /dev/null 2>&1 || true
     ;;
 

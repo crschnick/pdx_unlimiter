@@ -34,6 +34,18 @@ if (os.isWindows()) {
                 commandLine "$projectDir/dmg/build-dmg.sh", "$projectDir", arch, productName, "${distName}-portable-macos-${arch}.dmg"
             }
 
+            // The app in it is already notarized, but Apple recommends to notarize the outermost file
+            def certName = System.getenv("MACOS_DEVELOPER_ID_APPLICATION_CERTIFICATE_NAME")
+            if (certName != null && !certName.isEmpty()) {
+                def dmgFile = "${project.layout.buildDirectory.get()}/dist/dmg/${distName}-portable-macos-${arch}.dmg"
+                execOps.exec {
+                    commandLine "$projectDir/tools/notarize_file.sh", dmgFile
+                }
+                execOps.exec {
+                    commandLine "spctl", "--assess", "--type", "open", "--context", "context:primary-signature", "-vvv", dmgFile
+                }
+            }
+
             copy {
                 from "${project.layout.buildDirectory.get()}/dist/dmg/"
                 into "${project.layout.buildDirectory.get()}/dist/artifacts"

@@ -22,25 +22,26 @@ tasks.register('publishAUR', DefaultTask) {
         aurBuildDir.mkdirs()
 
         execOps.exec {
-            commandLine 'git', 'init'
-            workingDir aurBuildDir
-        }
-
-        execOps.exec {
             commandLine 'chmod', '400', "../aur_key"
             workingDir aurBuildDir
         }
 
-        execOps.exec {
-            commandLine 'git', 'remote', 'add', 'origin', "ssh://aur@aur.archlinux.org/${kebapProductName}.git"
-            workingDir aurBuildDir
-            environment 'GIT_SSH_COMMAND', "ssh -i ../aur_key -oStrictHostKeyChecking=no"
-        }
+        for (int i = 0; i < 5; i++) {
+            def r = execOps.exec {
+                commandLine 'git', 'clone', '--branch', 'master', "ssh://aur@aur.archlinux.org/${kebapProductName}.git", '.'
+                workingDir aurBuildDir
+                environment 'GIT_SSH_COMMAND', "ssh -i ../aur_key -oStrictHostKeyChecking=no"
+                ignoreExitValue = true
+            }.getExitValue()
+            if (r == 0) {
+                break
+            }
 
-        execOps.exec {
-            commandLine 'git', 'pull', 'origin', 'master'
-            workingDir aurBuildDir
-            environment 'GIT_SSH_COMMAND', "ssh -i ../aur_key -oStrictHostKeyChecking=no"
+            if (i == 4) {
+                throw new IllegalStateException("Failed to clone from AUR")
+            }
+
+            Thread.sleep(5000)
         }
 
         copy {

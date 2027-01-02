@@ -62,11 +62,10 @@ copyDarwinDirectory() {
 }
 
 copyBuildDirectory() {
-  sed -i '' -e "s/__PRODUCT__/${PRODUCT}/g" "${TARGET_DIRECTORY}/scripts/preupgrade"
-  chmod -R 755 "${TARGET_DIRECTORY}/scripts/preupgrade"
+  # pkgbuild only runs scripts named preinstall and postinstall, both on fresh installs and upgrades
+  sed -i '' -e "s/__PRODUCT__/${PRODUCT}/g" "${TARGET_DIRECTORY}/scripts/preinstall"
+  chmod -R 755 "${TARGET_DIRECTORY}/scripts/preinstall"
 
-  # The postinstall script is always run, even on upgrades.
-  # Probably because we uninstall everything in the preupgrade
   sed -i '' -e "s/__VERSION__/${VERSION}/g" "${TARGET_DIRECTORY}/scripts/postinstall"
   sed -i '' -e "s/__PRODUCT__/${PRODUCT}/g" "${TARGET_DIRECTORY}/scripts/postinstall"
   sed -i '' -e "s/__PRODUCT_KEBAP__/${PRODUCT_KEBAP}/g" "${TARGET_DIRECTORY}/scripts/postinstall"
@@ -114,6 +113,9 @@ function buildPackage() {
   # The schema changed at some point, so better do both. One will fail
   plutil -replace BundleIsRelocatable -bool NO "$TMPDIR/${PRODUCT}.plist"
   plutil -replace 0.BundleIsRelocatable -bool NO "$TMPDIR/${PRODUCT}.plist"
+  # The preinstall script removes the old app, so the installer must not skip the bundle if a newer version was found
+  plutil -replace BundleIsVersionChecked -bool NO "$TMPDIR/${PRODUCT}.plist"
+  plutil -replace 0.BundleIsVersionChecked -bool NO "$TMPDIR/${PRODUCT}.plist"
 
   params=(
     --identifier "${PACKAGE_ID}"

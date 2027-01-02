@@ -13,7 +13,10 @@
 # the debian-policy package
 
 case "$1" in remove|upgrade|deconfigure|failed-upgrade)
-    xdg-desktop-menu uninstall __TARGET__/__PACKAGE__.desktop || true
+    # Keep the desktop entry otherwise, as the postinst script can't restore it if the operation is aborted
+    if [ "$1" = "remove" ]; then
+        xdg-desktop-menu uninstall __TARGET__/__PACKAGE__.desktop || true
+    fi
     killall __TARGET__/bin/__EXECUTABLE_NAME__ --signal SIGTERM 2>/dev/null || true
     ;;
 

@@ -16,50 +16,77 @@ tasks.register('trainAot', DefaultTask) {
                 "-D" + propertyName("logLevel") + "=trace",
                 "-D" + propertyName("useVirtualThreads") + "=false",
         ]
+
+        def imageDir
+        def command
+        // The cache output location is relative to the working directory of the launcher script
+        def cacheOutput
+        def cfg
+        // The cache location as seen from the launcher configuration
+        def cfgCache
         if (os.isWindows()) {
-            def imageDir = "$distDir/base"
-            def bat = "$imageDir/runtime/bin/${jpackageExecutableName}.bat"
-            def cl = ['cmd', '/c', bat] + properties
-            execOps.exec {
-                commandLine cl
-                workingDir "$imageDir"
-                environment "CDS_JVM_OPTS",
-                        "-XX:+UnlockDiagnosticVMOptions -XX:-AOTAdapterCaching -XX:+AOTClassLinking -XX:AOTCacheOutput=./server/cache.aot -Xlog:aot"
-            }
-
-            def cfg = file("$imageDir/app/${jpackageExecutableName}.cfg")
-            cfg.text = cfg.text + "java-options=-XX:AOTCache=\$ROOTDIR/runtime/bin/server/cache.aot\n"
+            imageDir = "$distDir/base"
+            command = ['cmd', '/c', "$imageDir/runtime/bin/${jpackageExecutableName}.bat"]
+            cacheOutput = './server/cache.aot'
+            cfg = file("$imageDir/app/${jpackageExecutableName}.cfg")
+            cfgCache = '$ROOTDIR/runtime/bin/server/cache.aot'
+        } else if (os.isLinux()) {
+            imageDir = "$distDir/base"
+            command = ["$imageDir/lib/runtime/bin/${jpackageExecutableName}"]
+            cacheOutput = './lib/runtime/lib/server/cache.aot'
+            cfg = file("$imageDir/lib/app/${jpackageExecutableName}.cfg")
+            cfgCache = '$APPDIR/../../lib/runtime/lib/server/cache.aot'
+        } else {
+            imageDir = "$distDir/${productName}.app"
+            command = ["$imageDir/Contents/runtime/Contents/Home/bin/${jpackageExecutableName}"]
+            cacheOutput = './Contents/runtime/Contents/Home/lib/server/cache.aot'
+            cfg = file("$imageDir/Contents/app/${jpackageExecutableName}.cfg")
+            cfgCache = '$ROOTDIR/Contents/runtime/Contents/Home/lib/server/cache.aot'
         }
 
-        if (os.isLinux()) {
-            def imageDir = "$distDir/base"
-            def script = "$imageDir/lib/runtime/bin/${jpackageExecutableName}"
-            def cl = [script.toString()] + properties
-            execOps.exec {
-                commandLine cl
-                workingDir "$imageDir"
-                environment "CDS_JVM_OPTS",
-                            "-XX:+UnlockDiagnosticVMOptions -XX:-AOTAdapterCaching -XX:+AOTClassLinking -XX:AOTCacheOutput=./lib/runtime/lib/server/cache.aot -Xlog:aot"
+        // Print the training output as usual, but also keep it to verify the created cache afterward
+        def output = new ByteArrayOutputStream()
+        def tee = new OutputStream() {
+            @Override
+            void write(int b) {
+                output.write(b)
+                System.out.write(b)
             }
 
-            def cfg = file("$imageDir/lib/app/${jpackageExecutableName}.cfg")
-            cfg.text = cfg.text + "java-options=-XX:AOTCache=\$APPDIR/../../lib/runtime/lib/server/cache.aot\n"
-        }
-
-        if (os.isMacOsX()) {
-            def imageDir = "$distDir/${productName}.app"
-            def script = "$imageDir/Contents/runtime/Contents/Home/bin/${jpackageExecutableName}"
-            def cl = [script.toString()] + properties
-            execOps.exec {
-                commandLine cl
-                workingDir "$imageDir"
-                environment "CDS_JVM_OPTS",
-                            "-XX:+UnlockDiagnosticVMOptions -XX:-AOTAdapterCaching -XX:+AOTClassLinking -XX:AOTCacheOutput=./Contents/runtime/Contents/Home/lib/server/cache.aot -Xlog:aot"
+            @Override
+            void write(byte[] b, int off, int len) {
+                output.write(b, off, len)
+                System.out.write(b, off, len)
             }
 
-            def cfg = file("$imageDir/Contents/app/${jpackageExecutableName}.cfg")
-            cfg.text = cfg.text + "java-options=-XX:AOTCache=\$ROOTDIR/Contents/runtime/Contents/Home/lib/server/cache.aot\n"
+            @Override
+            void flush() {
+                System.out.flush()
+            }
         }
+
+        execOps.exec {
+            commandLine((command + properties).collect { it.toString() })
+            workingDir imageDir
+            environment "CDS_JVM_OPTS",
+                        "-XX:+UnlockDiagnosticVMOptions -XX:-AOTAdapterCaching -XX:+AOTClassLinking -XX:AOTCacheOutput=$cacheOutput -Xlog:aot"
+            standardOutput = tee
+        }
+
+        // The JVM still exits with 0 if the cache could not be created
+        // A cache without AOT-linked classes, e.g. due to mismatched module options, loses much of the startup benefit
+        // The last reported values are from the final cache creation, the earlier ones are from the training configuration
+        def log = output.toString()
+        def moduleGraph = (log =~ /Full module graph = (\w+)/).collect { it[1] }
+        def linked = (log =~ /instance classes\s*=\s*\d+, aot-linked =\s*(\d+)/).collect { it[1] as int }
+        if (!log.contains("AOTCache creation is complete")) {
+            throw new GradleException("AOT cache was not created. Check the -Xlog:aot output above for the reason")
+        }
+        if (moduleGraph.isEmpty() || moduleGraph.last() != 'enabled' || linked.isEmpty() || linked.last() == 0) {
+            throw new GradleException("AOT cache was created without AOT-linked classes. Check the -Xlog:aot output above for the reason")
+        }
+
+        cfg.text = cfg.text + "java-options=-XX:AOTCache=$cfgCache\n"
 
         def dataDir = file("$distDir/local_train")
         delete(dataDir)

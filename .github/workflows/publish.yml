@@ -92,6 +92,8 @@ jobs:
     concurrency:
       group: publish
       cancel-in-progress: false
+      # By default, a new run replaces one that is already waiting
+      queue: max
     permissions:
       actions: none
       attestations: none
@@ -242,14 +244,6 @@ jobs:
 
       - name: Create checksums
         run: ./gradlew createChecksums
-
-      - name: Create signatures
-        run: ./gradlew signArtifacts signChecksums
-        env:
-          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
-          GPG_KEY: |
-            ${{ secrets.GPG_KEY }}
-          GPG_KEY_PASSWORD: ${{ secrets.GPG_KEY_PASSWORD }}
 
       - name: Create key
         run: |

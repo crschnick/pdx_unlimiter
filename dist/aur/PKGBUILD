@@ -20,8 +20,10 @@ depends=(
   libgl
   libx11
   libxtst
+  libxxf86vm
   pango
   hicolor-icon-theme
+  xdg-utils
 )
 makedepends=()
 checkdepends=()

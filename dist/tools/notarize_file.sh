@@ -2,7 +2,8 @@
 
 set -e
 
-PKG_FILE="$1"
+# The pkg or dmg to notarize
+FILE="$1"
 
 echo "Create keychain profile"
 xcrun notarytool store-credentials "notarytool-profile" --apple-id "$MACOS_NOTARIZATION_APPLE_ID" --team-id "$MACOS_NOTARIZATION_TEAM_ID" --password "$MACOS_NOTARIZATION_APP_SPECIFIC_PASSWORD"
@@ -17,8 +18,8 @@ set +e
 # This is unreliable, so retry
 SUCCESS=false
 for i in {1..5} ; do
-    echo "Notarize app (try $i)"
-    OUTPUT=$(xcrun notarytool submit "$PKG_FILE" --keychain-profile "notarytool-profile" --wait)
+    echo "Notarize $FILE (try $i)"
+    OUTPUT=$(xcrun notarytool submit "$FILE" --keychain-profile "notarytool-profile" --wait)
     echo "$OUTPUT"
     ID=$(echo "$OUTPUT" | grep -o -i -E '[0-9A-F]{8}-[0-9A-F]{4}-[4][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}' | head -1)
     echo "Submission ID is $ID"
@@ -44,4 +45,4 @@ fi
 # Finally, we need to "attach the staple" to our executable, which will allow our app to be
 # validated by macOS even when an internet connection is not available.
 echo "Attach staple"
-xcrun stapler staple "$PKG_FILE"
+xcrun stapler staple "$FILE"
